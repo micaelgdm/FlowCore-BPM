@@ -46,9 +46,7 @@ class ProcessAccessController extends Controller
 
         $data = $request->validate([
             'permissions' => ['nullable', 'array'],
-            'permissions.*' => ['array'],
-            'permissions.*.can_view' => ['nullable', 'boolean'],
-            'permissions.*.can_start' => ['nullable', 'boolean'],
+            'permissions.*' => ['required', 'integer', 'between:0,3'],
         ]);
 
         $permissions = $data['permissions'] ?? [];
@@ -82,8 +80,9 @@ class ProcessAccessController extends Controller
 
         foreach ($permissions as $userId => $values) {
             $user = $eligibleUsers->get((int) $userId);
-            $canView = (bool) ($values['can_view'] ?? false);
-            $canStart = (bool) ($values['can_start'] ?? false);
+            $permissionFlags = (int) $values;
+            $canView = ($permissionFlags & 1) === 1;
+            $canStart = ($permissionFlags & 2) === 2;
             $canApprove = (bool) $legacyApprovals->get((int) $userId, false);
 
             if ($canStart || $canApprove) {

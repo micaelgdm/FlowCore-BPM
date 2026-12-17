@@ -6,6 +6,7 @@ use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\FlowableController;
 use App\Http\Controllers\NotificationOutboxController;
 use App\Http\Controllers\PortalProcessController;
+use App\Http\Controllers\DropdownListController;
 use App\Http\Controllers\ProcessAccessController;
 use App\Http\Controllers\ProcessDefinitionController;
 use App\Http\Controllers\ProcessFormController;
@@ -79,6 +80,10 @@ Route::middleware(['auth', 'master', 'password.current'])->prefix('master')->nam
     Route::post('/groups', [ProcessGroupController::class, 'store'])->name('groups.store');
     Route::put('/groups/{group}', [ProcessGroupController::class, 'update'])->name('groups.update');
     Route::delete('/groups/{group}', [ProcessGroupController::class, 'destroy'])->name('groups.destroy');
+    Route::get('/dropdown-lists', [DropdownListController::class, 'index'])->name('dropdown-lists.index');
+    Route::post('/dropdown-lists', [DropdownListController::class, 'store'])->name('dropdown-lists.store');
+    Route::put('/dropdown-lists/{list}', [DropdownListController::class, 'update'])->name('dropdown-lists.update');
+    Route::patch('/dropdown-lists/{list}/status', [DropdownListController::class, 'updateStatus'])->name('dropdown-lists.status.update');
     Route::get('/engine/process-definitions', [FlowableController::class, 'processDefinitions'])->name('engine.process-definitions');
     Route::get('/processes', [ProcessDefinitionController::class, 'index'])->name('processes.index');
     Route::post('/processes', [ProcessDefinitionController::class, 'store'])->name('processes.store');

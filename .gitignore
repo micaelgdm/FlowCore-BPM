@@ -39,3 +39,7 @@ Thumbs.db
 /.phpunit.result.cache
 /bootstrap/cache/*.php
 /.tools/
+
+/storage/app/private/*
+!/storage/app/private/.gitkeep
+/storage/framework/testing/*

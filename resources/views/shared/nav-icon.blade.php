@@ -6,6 +6,9 @@
         @case('groups')
             <circle cx="9" cy="7" r="3.5"/><path d="M2 20v-1.5A4.5 4.5 0 0 1 6.5 14h5a4.5 4.5 0 0 1 4.5 4.5V20zM16 4.2a3.5 3.5 0 0 1 0 6.6M18 14h.5a3.5 3.5 0 0 1 3.5 3.5V20h-4"/>
             @break
+        @case('dropdowns')
+            <path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>
+            @break
         @case('processes')
             <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
             @break

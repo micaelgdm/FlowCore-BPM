@@ -36,9 +36,18 @@
                     @csrf
                     <label for="email">E-mail</label>
                     <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" placeholder="nome@empresa.com.br" required autofocus>
-                    <div class="fc-login-password-heading"><label for="password">Senha</label><a href="{{ route('password.request') }}">Esqueci minha senha</a></div>
-                    <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Digite sua senha" required>
-                    <label class="fc-remember"><input type="checkbox" name="remember" value="1"> Manter conectado</label>
+                    <label for="password">Senha</label>
+                    <div class="fc-password-input-wrap">
+                        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Digite sua senha" required>
+                        <button class="fc-password-toggle" type="button" data-password-toggle aria-label="Exibir senha" aria-pressed="false" aria-controls="password">
+                            <svg data-password-eye viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/></svg>
+                            <svg data-password-eye-off viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m3 3 18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.1 0 9.5 6 9.5 6a16 16 0 0 1-3 3.7M6.2 6.3C3.8 7.8 2.5 12 2.5 12s3.4 6 9.5 6c1.1 0 2.1-.2 3-.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                        </button>
+                    </div>
+                    <div class="fc-login-options">
+                        <label class="fc-remember"><input type="checkbox" name="remember" value="1"> Manter conectado</label>
+                        <a class="fc-forgot-password" href="{{ route('password.request') }}">Esqueci minha senha</a>
+                    </div>
                     <button class="fc-button fc-button-primary" type="submit">Entrar na plataforma <svg class="fc-login-submit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
                 </form>
                 <p class="fc-login-footnote">Seu acesso a processos e tarefas depende das permissões associadas à sua conta.</p>

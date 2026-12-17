@@ -26,7 +26,7 @@
                 <fieldset class="fc-readonly-fieldset" @disabled($readOnly) aria-label="Campos do formulário">
                 <div id="form-fields" data-form-fields>
                     @foreach (old('fields', $fields ?: [[]]) as $index => $field)
-                        @include('processes.partials.form-field', ['field' => $field, 'index' => $index])
+                        @include('processes.partials.form-field', ['field' => $field, 'index' => $index, 'allowDropdownLists' => true, 'optionLists' => $optionLists])
                     @endforeach
                 </div>
                 @if (! $readOnly)
@@ -41,7 +41,7 @@
                 @endif
             </form>
             @unless ($readOnly)
-                <template id="form-field-template" data-form-field-template>@include('processes.partials.form-field', ['field' => [], 'index' => '__INDEX__'])</template>
+                <template id="form-field-template" data-form-field-template>@include('processes.partials.form-field', ['field' => [], 'index' => '__INDEX__', 'allowDropdownLists' => true, 'optionLists' => $optionLists])</template>
             @endunless
         </main>
     </div>

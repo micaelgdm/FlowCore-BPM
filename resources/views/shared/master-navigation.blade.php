@@ -5,6 +5,7 @@
     <div class="fc-nav-dropdown-menu">
         <a href="{{ route('master.users.index') }}">@include('shared.nav-icon', ['icon' => 'users'])Usuários</a>
         <a href="{{ route('master.groups.index') }}">@include('shared.nav-icon', ['icon' => 'groups'])Grupos</a>
+        <a href="{{ route('master.dropdown-lists.index') }}">@include('shared.nav-icon', ['icon' => 'dropdowns'])Listas suspensas</a>
     </div>
 </details>
 <details class="fc-nav-dropdown">

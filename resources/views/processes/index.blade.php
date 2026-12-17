@@ -61,10 +61,14 @@
                     @elseif ($pendingGroupMetrics->isEmpty())
                         <p class="fc-metrics-empty fc-dashboard-empty">Não há tarefas ativas atribuídas a grupos no momento.</p>
                     @else
-                        @php($maxGroupPending = max(1, (int) $pendingGroupMetrics->max('pending_count')))
+                        @php
+                            $maxGroupPending = max(1, (int) $pendingGroupMetrics->max('pending_count'));
+                        @endphp
                         <div class="fc-group-pending-list">
                             @foreach ($pendingGroupMetrics as $metric)
-                                @php($barWidth = max(5, (int) round(((int) $metric->pending_count / $maxGroupPending) * 100)))
+                                @php
+                                    $barWidth = max(5, (int) round(((int) $metric->pending_count / $maxGroupPending) * 100));
+                                @endphp
                                 <div class="fc-group-pending-row">
                                     <div class="fc-group-pending-heading"><strong>{{ $metric->group_name }}</strong><span>{{ number_format($metric->pending_count, 0, ',', '.') }} pendentes</span></div>
                                     <div class="fc-group-pending-track" role="progressbar" aria-label="Tarefas pendentes de {{ $metric->group_name }}" aria-valuemin="0" aria-valuemax="{{ $maxGroupPending }}" aria-valuenow="{{ $metric->pending_count }}"><span style="width: {{ $barWidth }}%"></span></div>
@@ -86,10 +90,18 @@
                                 <thead><tr><th>Processo e etapa</th><th>Média</th><th>Concluídas</th></tr></thead>
                                 <tbody>
                                     @foreach ($stepMetrics as $metric)
-                                        @php($duration = (int) $metric->average_seconds)
-                                        @php($days = intdiv($duration, 86400))
-                                        @php($hours = intdiv($duration % 86400, 3600))
-                                        @php($minutes = intdiv($duration % 3600, 60))
+                                        @php
+                                            $duration = (int) $metric->average_seconds;
+                                        @endphp
+                                        @php
+                                            $days = intdiv($duration, 86400);
+                                        @endphp
+                                        @php
+                                            $hours = intdiv($duration % 86400, 3600);
+                                        @endphp
+                                        @php
+                                            $minutes = intdiv($duration % 3600, 60);
+                                        @endphp
                                         <tr><th scope="row"><span>{{ $metric->task_name }}</span><small>{{ $metric->process_name }} · V{{ $metric->version }}</small></th><td>{{ $days ? $days.' d ' : '' }}{{ $hours ? $hours.' h ' : '' }}{{ $minutes ?: ($days || $hours ? 0 : '<1') }} min</td><td>{{ number_format($metric->sample_count, 0, ',', '.') }}</td></tr>
                                     @endforeach
                                 </tbody>
@@ -107,13 +119,15 @@
                             <thead><tr><th>Atividade</th><th>Processo</th><th>Solicitante</th><th>Status</th><th>Data</th></tr></thead>
                             <tbody>
                                 @foreach ($recentRequests as $activity)
-                                    @php($activityStatus = match ($activity->status) {
+                                    @php
+                                    $activityStatus = match ($activity->status) {
                                         'running' => ['label' => 'Em andamento', 'class' => 'is-running', 'activity' => 'Solicitação iniciada'],
                                         'completed' => ['label' => 'Concluída', 'class' => 'is-completed', 'activity' => 'Solicitação concluída'],
                                         'starting' => ['label' => 'Inicializando', 'class' => 'is-starting', 'activity' => 'Solicitação em inicialização'],
                                         'failed' => ['label' => 'Falha ao iniciar', 'class' => 'is-failed', 'activity' => 'Falha ao iniciar solicitação'],
                                         default => ['label' => 'Indisponível', 'class' => 'is-unknown', 'activity' => 'Solicitação registrada'],
-                                    })
+                                    };
+                                @endphp
                                     <tr>
                                         <th scope="row"><span>{{ $activityStatus['activity'] }}</span><small>{{ $activity->displayId() }}</small></th>
                                         <td>{{ $activity->processDefinition?->name ?? 'Processo removido' }}</td>
@@ -147,8 +161,10 @@
             <section class="fc-process-list">
                 <div class="fc-list-title"><h3>Seus processos</h3><span>{{ $processes->count() }}</span></div>
                 @if ($processes->isNotEmpty()) <p class="fc-version-usage-note">A versão <strong>Em uso</strong> recebe novas solicitações. Use <strong>Ativar</strong> em outra versão publicada para voltar atrás; solicitações existentes continuam na versão em que começaram.</p> @endif
-                @forelse ($processes as $process)
-                    @php($isCurrentPublished = $process->status === 'published' && ($currentPublishedByFamily[$process->family_uuid] ?? null) === $process->id)
+                @foreach ($processes as $process)
+                    @php
+                        $isCurrentPublished = $process->status === 'published' && ($currentPublishedByFamily[$process->family_uuid] ?? null) === $process->id;
+                    @endphp
                     <div class="fc-process-row-wrap">
                         <a class="fc-process-row" href="{{ route('master.processes.editor', $process) }}">
                             <span class="fc-process-icon">↗</span>
@@ -169,9 +185,10 @@
                             </form>
                         </div>
                     </div>
-                @empty
+                @endforeach
+                @if ($processes->isEmpty())
                     <div class="fc-empty-state"><strong>Nenhum processo ainda</strong><span>Crie um rascunho acima para abrir o editor BPMN.</span></div>
-                @endforelse
+                @endif
             </section>
         </main>
     </div>

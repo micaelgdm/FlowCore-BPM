@@ -16,13 +16,25 @@
                 <option value="{{ $value }}" @selected(($field['type'] ?? 'text') === $value)>{{ $label }}</option>
             @endforeach
         </select></label>
+        @if ($allowDropdownLists ?? false)
+            <label class="fc-form-field fc-form-option-list" data-field-option-list @if (! in_array(($field['type'] ?? 'text'), ['select', 'multiselect'], true)) hidden @endif>
+                <span>Lista cadastrada <span>(opcional)</span></span>
+                <select name="{{ $fieldNamePrefix }}[{{ $index }}][option_list_id]" data-option-list>
+                    <option value="">Digitar opções manualmente</option>
+                    @foreach (($optionLists ?? collect()) as $optionList)
+                        <option value="{{ $optionList->id }}" @selected((string) ($field['option_list_id'] ?? '') === (string) $optionList->id)>{{ $optionList->name }}{{ $optionList->is_active ? '' : ' · arquivada' }}</option>
+                    @endforeach
+                </select>
+                <small>As opções serão copiadas para este formulário quando você salvar.</small>
+            </label>
+        @endif
         <label class="fc-form-required"><input type="checkbox" name="{{ $fieldNamePrefix }}[{{ $index }}][required]" value="1" @checked($field['required'] ?? false)> Obrigatório</label>
         @if ($allowEditability ?? false)
             <input type="hidden" name="{{ $fieldNamePrefix }}[{{ $index }}][editable]" value="0">
             <label class="fc-form-required"><input type="checkbox" name="{{ $fieldNamePrefix }}[{{ $index }}][editable]" value="1" @checked($field['editable'] ?? true)> Pode editar nesta etapa</label>
             <small class="fc-field-editability-hint">Se desmarcado, usa o valor com o mesmo identificador enviado na solicitação ou em uma etapa anterior.</small>
         @endif
-        <label class="fc-form-field fc-form-field-options" data-field-options @if (! in_array(($field['type'] ?? 'text'), ['select', 'multiselect'], true)) hidden @endif><span>Opções (uma por linha)</span><textarea name="{{ $fieldNamePrefix }}[{{ $index }}][options]" rows="4" maxlength="2000" placeholder="Operações&#10;Financeiro&#10;Tecnologia">{{ is_array($field['options'] ?? null) ? implode("\n", $field['options']) : ($field['options'] ?? '') }}</textarea></label>
+        <label class="fc-form-field fc-form-field-options" data-field-options @if (! in_array(($field['type'] ?? 'text'), ['select', 'multiselect'], true) || filled($field['option_list_id'] ?? null)) hidden @endif><span>Opções manuais (uma por linha)</span><textarea name="{{ $fieldNamePrefix }}[{{ $index }}][options]" rows="4" maxlength="2000" placeholder="Operações&#10;Financeiro&#10;Tecnologia">{{ is_array($field['options'] ?? null) ? implode("\n", $field['options']) : ($field['options'] ?? '') }}</textarea></label>
         <div class="fc-form-field fc-form-source-note" data-field-source-note @if (! in_array(($field['type'] ?? 'text'), ['user', 'group'], true)) hidden @endif><span>Origem das opções</span><small data-field-source-copy>As opções vêm dos cadastros ativos do sistema.</small></div>
         @php($calculation = $field['calculation'] ?? [])
         <div class="fc-form-calculation" data-field-calculation @if (($field['type'] ?? 'text') !== 'calculated') hidden @endif>
@@ -62,7 +74,7 @@
             <button type="button" class="fc-button fc-button-secondary" data-add-condition>+ Adicionar condição</button>
         </div>
     </section>
-    @foreach (['key', 'label', 'type', 'required', 'options', 'visible_when_mode', 'visible_when_match'] as $errorField)
+    @foreach (['key', 'label', 'type', 'required', 'options', 'option_list_id', 'visible_when_mode', 'visible_when_match'] as $errorField)
         @error("{$fieldErrorPrefix}.{$index}.{$errorField}") <small class="fc-form-error">{{ $message }}</small> @enderror
     @endforeach
     @foreach (['left', 'right', 'operation'] as $calculationErrorField)

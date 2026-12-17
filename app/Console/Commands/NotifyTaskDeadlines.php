@@ -23,11 +23,12 @@ class NotifyTaskDeadlines extends Command
         $instances = ProcessInstance::query()
             ->where('status', 'running')
             ->whereNotNull('flowable_process_instance_id')
+            ->with('processDefinition')
             ->orderByRaw('task_deadline_notifications_checked_at IS NULL DESC')
             ->orderBy('task_deadline_notifications_checked_at')
             ->orderBy('id')
             ->limit($limit)
-            ->get(['id', 'flowable_process_instance_id']);
+            ->get(['id', 'process_definition_id', 'flowable_process_instance_id']);
         $checked = 0;
         $queued = 0;
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DropdownList;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessGroup;
 use App\Models\User;
@@ -52,6 +53,16 @@ class ProcessTaskAssignmentController extends Controller
                 'options' => $field['options'] ?? [],
             ])->values();
         $gatewayModes = collect(old('gateway_modes', []))->mapWithKeys(fn ($mode): array => is_array($mode) && isset($mode['gateway_id'], $mode['mode']) ? [$mode['gateway_id'] => $mode['mode']] : [])->all();
+        $usedListIds = collect($process->form_schema ?? [])
+            ->merge(collect($process->task_form_schemas ?? [])->flatMap(fn ($schema) => $schema['fields'] ?? []))
+            ->pluck('option_list_id')
+            ->filter()
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+        $optionLists = DropdownList::query()
+            ->where(fn ($query) => $query->where('is_active', true)->orWhereIn('id', $usedListIds))
+            ->orderBy('name')
+            ->get();
 
         return view('processes.tasks', [
             'process' => $process,
@@ -77,6 +88,7 @@ class ProcessTaskAssignmentController extends Controller
             'gatewayConditions' => session()->hasOldInput('gateway_conditions') ? $postedConditions : $storedConditions,
             'gatewayModes' => session()->hasOldInput('gateway_modes') ? $gatewayModes : collect($storedConditions)->mapWithKeys(fn ($rules, $gatewayId): array => [$gatewayId => 'conditions'])->all(),
             'conditionFields' => $formFields,
+            'optionLists' => $optionLists,
         ]);
     }
 
@@ -105,6 +117,7 @@ class ProcessTaskAssignmentController extends Controller
             'task_forms.*.fields.*.required' => ['nullable', 'boolean'],
             'task_forms.*.fields.*.editable' => ['nullable', 'boolean'],
             'task_forms.*.fields.*.options' => ['nullable', 'string', 'max:2000'],
+            'task_forms.*.fields.*.option_list_id' => ['nullable', 'integer', 'exists:dropdown_lists,id'],
             'task_forms.*.fields.*.calculation' => ['nullable', 'array'],
             'task_forms.*.fields.*.calculation.left' => ['nullable', 'string', 'max:50'],
             'task_forms.*.fields.*.calculation.right' => ['nullable', 'string', 'max:50'],
@@ -133,7 +146,13 @@ class ProcessTaskAssignmentController extends Controller
             'gateway_conditions.*.conditions.*.value' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $validator->after(function ($validator) use ($request, $userTasks, $gatewayBranches, $process): void {
+        $previousTaskListIds = collect($process->task_form_schemas ?? [])
+            ->flatMap(fn ($schema) => $schema['fields'] ?? [])
+            ->pluck('option_list_id')
+            ->filter()
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+        $validator->after(function ($validator) use ($request, $userTasks, $gatewayBranches, $process, $previousTaskListIds): void {
             $assignments = collect($request->input('assignments', []))
                 ->filter(fn ($assignment): bool => is_array($assignment) && is_string($assignment['task_id'] ?? null))
                 ->keyBy('task_id');
@@ -192,9 +211,20 @@ class ProcessTaskAssignmentController extends Controller
                     }
 
                     if (in_array($field['type'] ?? null, ['select', 'multiselect'], true)) {
-                        $options = preg_split('/\R/u', trim((string) ($field['options'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-                        $options = array_values(array_unique(array_map('trim', $options)));
-                        if (count($options) < 2 || collect($options)->contains(fn ($option): bool => mb_strlen($option) > 100)) {
+                        $listId = is_numeric($field['option_list_id'] ?? null) ? (int) $field['option_list_id'] : 0;
+                        if ($listId > 0) {
+                            $optionList = DropdownList::query()->find($listId);
+                            if (! $optionList || (! $optionList->is_active && ! in_array($listId, $previousTaskListIds, true))) {
+                                $validator->errors()->add("task_forms.{$taskId}.fields.{$fieldIndex}.option_list_id", 'Selecione uma lista ativa do cadastro.');
+                                $options = [];
+                            } else {
+                                $options = $optionList->options ?? [];
+                            }
+                        } else {
+                            $options = preg_split('/\R/u', trim((string) ($field['options'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                            $options = array_values(array_unique(array_map('trim', $options)));
+                        }
+                        if (count($options) < 2 || collect($options)->contains(fn ($option): bool => ! is_string($option) || mb_strlen($option) > 100)) {
                             $validator->errors()->add("task_forms.{$taskId}.fields.{$fieldIndex}.options", 'Informe pelo menos duas opções, uma por linha, com até 100 caracteres cada.');
                         }
                     }
@@ -393,8 +423,15 @@ class ProcessTaskAssignmentController extends Controller
                 ];
 
                 if (in_array($field['type'], ['select', 'multiselect'], true)) {
-                    $options = preg_split('/\R/u', trim((string) ($field['options'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-                    $normalized['options'] = array_values(array_unique(array_map('trim', $options)));
+                    $listId = is_numeric($field['option_list_id'] ?? null) ? (int) $field['option_list_id'] : 0;
+                    if ($listId > 0) {
+                        $optionList = DropdownList::query()->findOrFail($listId);
+                        $normalized['options'] = $optionList->options ?? [];
+                        $normalized['option_list_id'] = $optionList->id;
+                    } else {
+                        $options = preg_split('/\R/u', trim((string) ($field['options'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                        $normalized['options'] = array_values(array_unique(array_map('trim', $options)));
+                    }
                 }
 
                 if ($field['type'] === 'calculated') {

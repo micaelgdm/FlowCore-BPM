@@ -19,7 +19,7 @@ class MasterAdminSeeder extends Seeder
             throw new RuntimeException('Configure FLOWCORE_MASTER_EMAIL e FLOWCORE_MASTER_PASSWORD no .env local.');
         }
 
-        Validator::make(['password' => $password], [
+        Validator::make(['password' => $password, 'password_confirmation' => $password], [
             'password' => PasswordPolicy::rules(),
         ], PasswordPolicy::messages())->validate();
 

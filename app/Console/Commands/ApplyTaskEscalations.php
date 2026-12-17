@@ -26,9 +26,9 @@ class ApplyTaskEscalations extends Command
                 return self::SUCCESS;
             }
 
-            $taskIds = collect($tasks)->pluck('id')->filter('is_string')->values();
+            $taskIds = collect($tasks)->pluck('id')->filter(fn ($id): bool => is_string($id))->values();
             $existingTransfers = TaskEscalationTransfer::query()->whereIn('flowable_task_id', $taskIds)->get()->keyBy('flowable_task_id');
-            $processInstanceIds = collect($tasks)->pluck('processInstanceId')->filter('is_string')->unique()->values();
+            $processInstanceIds = collect($tasks)->pluck('processInstanceId')->filter(fn ($id): bool => is_string($id))->unique()->values();
             $instances = ProcessInstance::query()
                 ->with('processDefinition')
                 ->where('status', 'running')

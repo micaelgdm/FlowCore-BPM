@@ -61,10 +61,10 @@
                             <div class="fc-task-form-heading"><div><strong>Campos desta etapa</strong><small>Esses campos são exibidos somente ao responsável configurado.</small></div><button type="button" data-add-form-field class="fc-button fc-button-secondary">Adicionar campo</button></div>
                             <div id="task-form-fields-{{ $taskIndex }}" data-form-fields>
                                 @foreach ($taskForm['fields'] ?? [] as $fieldIndex => $field)
-                                    @include('processes.partials.form-field', ['field' => $field, 'index' => $fieldIndex, 'namePrefix' => "task_forms[{$taskIndex}][fields]", 'errorPrefix' => "task_forms.{$taskIndex}.fields", 'allowEditability' => true])
+                                    @include('processes.partials.form-field', ['field' => $field, 'index' => $fieldIndex, 'namePrefix' => "task_forms[{$taskIndex}][fields]", 'errorPrefix' => "task_forms.{$taskIndex}.fields", 'allowEditability' => true, 'allowDropdownLists' => true, 'optionLists' => $optionLists])
                                 @endforeach
                             </div>
-                            <template data-form-field-template>@include('processes.partials.form-field', ['field' => [], 'index' => '__INDEX__', 'namePrefix' => "task_forms[{$taskIndex}][fields]", 'errorPrefix' => "task_forms.{$taskIndex}.fields", 'allowEditability' => true])</template>
+                            <template data-form-field-template>@include('processes.partials.form-field', ['field' => [], 'index' => '__INDEX__', 'namePrefix' => "task_forms[{$taskIndex}][fields]", 'errorPrefix' => "task_forms.{$taskIndex}.fields", 'allowEditability' => true, 'allowDropdownLists' => true, 'optionLists' => $optionLists])</template>
                         </div>
                         </div>
                     </details>

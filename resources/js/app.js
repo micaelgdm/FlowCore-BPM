@@ -1,4 +1,18 @@
 import '../css/app.css';
+// Password visibility control for authentication forms.
+document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+    const input = document.getElementById(button.getAttribute('aria-controls'));
+    if (!(input instanceof HTMLInputElement)) return;
+
+    button.addEventListener('click', () => {
+        const isVisible = input.type === 'password';
+        input.type = isVisible ? 'text' : 'password';
+        button.setAttribute('aria-pressed', String(isVisible));
+        button.setAttribute('aria-label', isVisible ? 'Ocultar senha' : 'Exibir senha');
+        button.querySelector('[data-password-eye]')?.toggleAttribute('hidden', isVisible);
+        button.querySelector('[data-password-eye-off]')?.toggleAttribute('hidden', !isVisible);
+    });
+});
 
 const themeStorageKey = 'flowcore-theme';
 const themeToggleButtons = [...document.querySelectorAll('[data-theme-toggle]')];
@@ -269,29 +283,104 @@ document.querySelectorAll('[data-access-picker]').forEach((picker) => {
     const count = picker.querySelector('[data-access-count]');
     const options = [...picker.querySelectorAll('[data-access-option]')];
     const emptyState = picker.querySelector('[data-access-empty]');
+    const selectAll = picker.querySelector('[data-access-select-all]');
+    const pagination = picker.querySelector('[data-access-pagination]');
+    const pageSummary = picker.querySelector('[data-access-page-summary]');
+    const pageLinks = picker.querySelector('[data-access-page-links]');
+    const pageSize = 20;
+    let currentPage = 1;
 
+    const normalize = (value) => value.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu, '');
+    const matchingOptions = () => {
+        const query = normalize(search?.value.trim() || '');
+        return options.filter((option) => normalize(option.textContent).includes(query));
+    };
     const updateCount = () => {
-        const selected = options.filter((option) => [...option.querySelectorAll('input[type="checkbox"]')].some((input) => input.checked)).length;
-        count.textContent = `${selected} ${selected === 1 ? 'usuário liberado' : 'usuários liberados'}`;
+        const selected = options.filter((option) => [...option.querySelectorAll('[data-access-permission]')].some((input) => input.checked)).length;
+        count.textContent = selected + ' ' + (selected === 1 ? 'usuário liberado' : 'usuários liberados');
+    };
+    const syncPermissionValue = (option) => {
+        if (!option) return;
+        const view = option.querySelector('[data-access-permission="can_view"]')?.checked ? 1 : 0;
+        const start = option.querySelector('[data-access-permission="can_start"]')?.checked ? 2 : 0;
+        const value = option.querySelector('[data-access-value]');
+        if (value) value.value = String(view + start);
+    };
+    const updateSelectAll = (matches) => {
+        if (!selectAll) return;
+        const allSelected = matches.length > 0 && matches.every((option) => [...option.querySelectorAll('[data-access-permission]')].every((input) => input.checked));
+        const anySelected = matches.some((option) => [...option.querySelectorAll('[data-access-permission]')].some((input) => input.checked));
+        selectAll.checked = allSelected;
+        selectAll.indeterminate = anySelected && !allSelected;
+        selectAll.disabled = matches.length === 0;
+    };
+    const renderPagination = (matches, pageCount) => {
+        if (!pagination || !pageLinks || !pageSummary) return;
+        pagination.hidden = matches.length === 0;
+        if (matches.length === 0) return;
+        const first = (currentPage - 1) * pageSize + 1;
+        const last = Math.min(currentPage * pageSize, matches.length);
+        pageSummary.innerHTML = 'Exibindo <strong>' + first + '–' + last + '</strong> de <strong>' + matches.length + '</strong> usuários';
+        pageLinks.replaceChildren();
+        if (pageCount <= 1) return;
+        const addButton = (label, page, disabled, current = false) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = label;
+            button.disabled = disabled;
+            if (current) button.setAttribute('aria-current', 'page');
+            button.addEventListener('click', () => { currentPage = page; updateView(); });
+            pageLinks.append(button);
+        };
+        addButton('Anterior', currentPage - 1, currentPage === 1);
+        let previous = 0;
+        for (let page = 1; page <= pageCount; page += 1) {
+            if (page === 1 || page === pageCount || Math.abs(page - currentPage) <= 1) {
+                if (previous && page - previous > 1) {
+                    const ellipsis = document.createElement('span');
+                    ellipsis.className = 'fc-access-page-ellipsis';
+                    ellipsis.textContent = '…';
+                    ellipsis.setAttribute('aria-hidden', 'true');
+                    pageLinks.append(ellipsis);
+                }
+                addButton(String(page), page, false, page === currentPage);
+                previous = page;
+            }
+        }
+        addButton('Próxima', currentPage + 1, currentPage === pageCount);
+    };
+    const updateView = () => {
+        const matches = matchingOptions();
+        const pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
+        if (currentPage > pageCount) currentPage = 1;
+        const firstIndex = (currentPage - 1) * pageSize;
+        const visible = new Set(matches.slice(firstIndex, firstIndex + pageSize));
+        options.forEach((option) => { option.hidden = !visible.has(option); });
+        if (emptyState) emptyState.hidden = matches.length !== 0;
+        renderPagination(matches, pageCount);
+        updateSelectAll(matches);
     };
 
-    search?.addEventListener('input', () => {
-        const query = search.value.trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu, '');
-        let visibleOptions = 0;
-
-        options.forEach((option) => {
-            const text = option.textContent.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu, '');
-            option.hidden = !text.includes(query);
-            if (!option.hidden) visibleOptions += 1;
+    search?.addEventListener('input', () => { currentPage = 1; updateView(); });
+    selectAll?.addEventListener('change', () => {
+        const matches = matchingOptions();
+        matches.forEach((option) => {
+            option.querySelectorAll('[data-access-permission]').forEach((input) => { input.checked = selectAll.checked; });
+            syncPermissionValue(option);
         });
-
-        emptyState.hidden = visibleOptions > 0;
+        updateCount();
+        updateView();
     });
-
-    picker.addEventListener('change', updateCount);
+    picker.addEventListener('change', (event) => {
+        if (event.target.matches('[data-access-permission]')) {
+            syncPermissionValue(event.target.closest('[data-access-option]'));
+            updateCount();
+            updateSelectAll(matchingOptions());
+        }
+    });
     updateCount();
+    updateView();
 });
-
 const gatewayOperatorLabels = {
     eq: 'é igual a',
     neq: 'é diferente de',

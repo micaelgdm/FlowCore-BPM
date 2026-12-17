@@ -33,22 +33,30 @@
                                     <span>Buscar por nome ou e-mail</span>
                                     <input type="search" data-access-search placeholder="Digite para filtrar usuários" autocomplete="off">
                                 </label>
+                                <div class="fc-access-bulk-toolbar">
+                                    <label class="fc-access-select-all"><input type="checkbox" data-access-select-all><span><strong>Selecionar todos os resultados</strong><small>Aplica Ver e Solicitar a todos os resultados, em todas as páginas.</small></span></label>
+                                </div>
                                 <div class="fc-access-user-list" data-access-list>
-                        @forelse ($users as $user)
+                                    @forelse ($users as $user)
                             @php
                                 $access = $permissions[$user->id] ?? [];
                             @endphp
                             <div class="fc-access-user-row" data-access-option>
                                 <div class="fc-access-identity"><strong>{{ $user->name }}</strong><small>{{ $user->email }} · {{ $user->role_label }}</small></div>
                                 <div class="fc-access-permissions">
-                                    <label><input type="hidden" name="permissions[{{ $user->id }}][can_view]" value="0"><input type="checkbox" name="permissions[{{ $user->id }}][can_view]" value="1" @checked($access['can_view'] ?? false)> Ver</label>
-                                    <label><input type="hidden" name="permissions[{{ $user->id }}][can_start]" value="0"><input type="checkbox" name="permissions[{{ $user->id }}][can_start]" value="1" @checked($access['can_start'] ?? false)> Solicitar</label>
+                                    <input type="hidden" data-access-value name="permissions[{{ $user->id }}]" value="{{ (int) ($access['can_view'] ?? false) + (2 * (int) ($access['can_start'] ?? false)) }}">
+                                    <label><input type="checkbox" data-access-permission="can_view" @checked($access['can_view'] ?? false)> Ver</label>
+                                    <label><input type="checkbox" data-access-permission="can_start" @checked($access['can_start'] ?? false)> Solicitar</label>
                                 </div>
                             </div>
                         @empty
                             <div class="fc-empty-state"><strong>Nenhuma conta elegível</strong><span>Cadastre usuários para definir quem pode consultar ou iniciar este processo.</span></div>
                         @endforelse
                                     <p class="fc-member-no-results" data-access-empty hidden>Nenhum usuário corresponde à busca.</p>
+                                    <div class="fc-access-pagination" data-access-pagination hidden>
+                                        <p data-access-page-summary></p>
+                                        <nav data-access-page-links aria-label="Paginação de usuários"></nav>
+                                    </div>
                                 </div>
                             </div>
                         </details>

@@ -37,7 +37,17 @@
                 </form>
             </section>
             <section class="fc-process-list">
-                <div class="fc-list-title"><h3>Contas cadastradas</h3><span>{{ $users->count() }}</span></div>
+                <div class="fc-list-title"><h3>Contas cadastradas</h3><span>{{ number_format($users->total(), 0, ',', '.') }}</span></div>
+                <form method="GET" action="{{ route('master.users.index') }}" class="fc-user-search" aria-label="Buscar contas">
+                    <label class="fc-user-search-field"><span>Buscar por nome ou e-mail</span><input type="search" name="search" value="{{ $search }}" maxlength="255" placeholder="Digite o nome ou o e-mail" autocomplete="off"></label>
+                    <div class="fc-user-search-actions">
+                        <button class="fc-button fc-button-primary" type="submit">Buscar</button>
+                        @if ($search !== '') <a class="fc-user-search-clear" href="{{ route('master.users.index') }}">Limpar</a> @endif
+                    </div>
+                </form>
+                @if ($users->isEmpty())
+                    <div class="fc-empty-state"><strong>Nenhuma conta encontrada</strong><span>Tente outro nome ou endereço de e-mail.</span></div>
+                @else
                 @foreach ($users as $user)
                     <details class="fc-user-card" {{ $errors->any() && old('_user_id') == $user->id ? 'open' : '' }}>
                         <summary class="fc-user-summary">
@@ -63,6 +73,10 @@
                         @endif
                     </details>
                 @endforeach
+                    @if ($users->hasPages())
+                        <div class="fc-user-pagination-wrap">{{ $users->onEachSide(1)->links('users.pagination') }}</div>
+                    @endif
+                @endif
             </section>
         </main>
     </div>

@@ -15,10 +15,14 @@ document.querySelectorAll('[data-form-fields]').forEach((fieldList) => {
     const updateOptionsVisibility = (field) => {
         const selector = field.querySelector('[data-field-type]');
         const options = field.querySelector('[data-field-options]');
+        const optionList = field.querySelector('[data-field-option-list]');
+        const optionListSelect = field.querySelector('[data-option-list]');
         const sourceNote = field.querySelector('[data-field-source-note]');
         const sourceCopy = field.querySelector('[data-field-source-copy]');
         const calculation = field.querySelector('[data-field-calculation]');
-        if (selector && options) options.hidden = !['select', 'multiselect'].includes(selector.value);
+        const supportsOptions = ['select', 'multiselect'].includes(selector?.value);
+        if (selector && options) options.hidden = !supportsOptions || Boolean(optionListSelect?.value);
+        if (selector && optionList) optionList.hidden = !supportsOptions;
         if (selector && sourceNote) sourceNote.hidden = !['user', 'group'].includes(selector.value);
         if (selector && sourceCopy) sourceCopy.textContent = selector.value === 'user'
             ? 'As opções vêm dos usuários ativos.'
@@ -115,7 +119,7 @@ document.querySelectorAll('[data-form-fields]').forEach((fieldList) => {
     fieldList.addEventListener('change', (event) => {
         const field = event.target.closest('[data-form-field]');
         if (!field) return;
-        if (event.target.matches('[data-field-type]')) updateOptionsVisibility(field);
+        if (event.target.matches('[data-field-type], [data-option-list]')) updateOptionsVisibility(field);
         if (event.target.matches('[data-condition-mode]')) updateConditionVisibility(field);
         if (event.target.matches('[data-condition-field-select]')) event.target.dataset.selectedField = event.target.value;
         if (event.target.matches('[data-condition-field-select]')) syncPicker(event.target.closest('[data-condition-field-picker]'));

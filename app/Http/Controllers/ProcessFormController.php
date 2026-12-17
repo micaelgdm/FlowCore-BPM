@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ProcessDefinition;
 use App\Models\AuditEvent;
-use App\Support\FormVisibilityRule;
+use App\Models\DropdownList;
+use App\Models\ProcessDefinition;
 use App\Support\FormFieldCalculation;
+use App\Support\FormVisibilityRule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,9 +17,17 @@ class ProcessFormController extends Controller
 {
     public function edit(ProcessDefinition $process): View
     {
+        $fields = $process->form_schema ?? [];
+        $usedListIds = collect($fields)->pluck('option_list_id')->filter()->map(fn ($id): int => (int) $id)->all();
+        $optionLists = DropdownList::query()
+            ->where(fn ($query) => $query->where('is_active', true)->orWhereIn('id', $usedListIds))
+            ->orderBy('name')
+            ->get();
+
         return view('processes.form-builder', [
             'process' => $process,
-            'fields' => $process->form_schema ?? [],
+            'fields' => $fields,
+            'optionLists' => $optionLists,
             'readOnly' => $process->status !== 'draft',
         ]);
     }
@@ -34,6 +43,7 @@ class ProcessFormController extends Controller
             'fields.*.type' => ['required', 'in:text,textarea,number,date,select,multiselect,user,group,calculated,boolean,file'],
             'fields.*.required' => ['nullable', 'boolean'],
             'fields.*.options' => ['nullable', 'string', 'max:2000'],
+            'fields.*.option_list_id' => ['nullable', 'integer', 'exists:dropdown_lists,id'],
             'fields.*.calculation' => ['nullable', 'array'],
             'fields.*.calculation.left' => ['nullable', 'string', 'max:50'],
             'fields.*.calculation.right' => ['nullable', 'string', 'max:50'],
@@ -46,20 +56,39 @@ class ProcessFormController extends Controller
             'fields.*.conditions.*.value' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $validator->after(function ($validator) use ($request): void {
+        $previousListIds = collect($process->form_schema ?? [])
+            ->pluck('option_list_id')
+            ->filter()
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
+        $validator->after(function ($validator) use ($request, $previousListIds): void {
             $fields = (array) $request->input('fields', []);
             FormVisibilityRule::validateFields($fields, 'fields', function (string $key, string $message) use ($validator): void {
                 $validator->errors()->add($key, $message);
             });
+
             foreach ($fields as $index => $field) {
                 if (! is_array($field)) {
                     continue;
                 }
 
                 if (in_array($field['type'] ?? null, ['select', 'multiselect'], true)) {
-                    $options = preg_split('/\R/u', trim((string) ($field['options'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-                    $options = array_values(array_unique(array_map('trim', $options)));
-                    if (count($options) < 2 || collect($options)->contains(fn ($option): bool => mb_strlen($option) > 100)) {
+                    $listId = is_numeric($field['option_list_id'] ?? null) ? (int) $field['option_list_id'] : 0;
+                    if ($listId > 0) {
+                        $optionList = DropdownList::query()->find($listId);
+                        if (! $optionList || (! $optionList->is_active && ! in_array($listId, $previousListIds, true))) {
+                            $validator->errors()->add("fields.{$index}.option_list_id", 'Selecione uma lista ativa do cadastro.');
+                            $options = [];
+                        } else {
+                            $options = $optionList->options ?? [];
+                        }
+                    } else {
+                        $options = preg_split('/\R/u', trim((string) ($field['options'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                        $options = array_values(array_unique(array_map('trim', $options)));
+                    }
+
+                    if (count($options) < 2 || collect($options)->contains(fn ($option): bool => ! is_string($option) || mb_strlen($option) > 100)) {
                         $validator->errors()->add("fields.{$index}.options", 'Informe pelo menos duas opções, uma por linha, com até 100 caracteres cada.');
                     }
                 }
@@ -98,8 +127,15 @@ class ProcessFormController extends Controller
             ];
 
             if (in_array($field['type'], ['select', 'multiselect'], true)) {
-                $options = preg_split('/\R/u', trim((string) ($field['options'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-                $normalized['options'] = array_values(array_unique(array_map('trim', $options)));
+                $listId = is_numeric($field['option_list_id'] ?? null) ? (int) $field['option_list_id'] : 0;
+                if ($listId > 0) {
+                    $optionList = DropdownList::query()->findOrFail($listId);
+                    $normalized['options'] = $optionList->options ?? [];
+                    $normalized['option_list_id'] = $optionList->id;
+                } else {
+                    $options = preg_split('/\R/u', trim((string) ($field['options'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                    $normalized['options'] = array_values(array_unique(array_map('trim', $options)));
+                }
             }
 
             if ($field['type'] === 'calculated') {
