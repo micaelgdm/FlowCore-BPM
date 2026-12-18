@@ -158,36 +158,70 @@
                     <button class="fc-button fc-button-primary" type="submit">Criar rascunho</button>
                 </form>
             </section>
-            <section class="fc-process-list">
-                <div class="fc-list-title"><h3>Seus processos</h3><span>{{ $processes->count() }}</span></div>
+            <section class="fc-process-list" data-process-list>
+                <div class="fc-list-title"><h3>Seus processos</h3><span>{{ $processes->total() }}</span></div>
                 @if ($processes->isNotEmpty()) <p class="fc-version-usage-note">A versão <strong>Em uso</strong> recebe novas solicitações. Use <strong>Ativar</strong> em outra versão publicada para voltar atrás; solicitações existentes continuam na versão em que começaram.</p> @endif
-                @foreach ($processes as $process)
+                @foreach ($processes as $family)
                     @php
-                        $isCurrentPublished = $process->status === 'published' && ($currentPublishedByFamily[$process->family_uuid] ?? null) === $process->id;
+                        $latest = $family['latest'];
+                        $active = $family['active'];
+                        $summaryVersion = $active ?? $latest;
                     @endphp
-                    <div class="fc-process-row-wrap">
-                        <a class="fc-process-row" href="{{ route('master.processes.editor', $process) }}">
-                            <span class="fc-process-icon">↗</span>
-                            <span class="fc-process-row-main"><strong>{{ $process->name }}</strong><small>{{ $process->description ?: 'Sem descrição' }}</small></span>
-                            <span @class(['fc-status-pill', 'is-published' => $isCurrentPublished, 'is-superseded' => $process->status === 'published' && ! $isCurrentPublished])>{{ $process->status === 'draft' ? 'Rascunho · V'.$process->version : ($isCurrentPublished ? 'Em uso · V'.$process->version : 'Substituída · V'.$process->version) }}</span>
-                            <span class="fc-row-date">Atualizado {{ $process->updated_at->copy()->setTimezone(config('app.display_timezone'))->format('d/m/Y H:i') }}</span>
-                        </a>
-                        <div class="fc-process-row-actions">
-                            @if ($process->status === 'published' && ! $isCurrentPublished)
-                                <form method="POST" action="{{ route('master.processes.activate', $process) }}" data-confirm="Ativar V{{ $process->version }} para novas solicitações? As solicitações existentes continuam na versão em que começaram.">
-                                    @csrf
-                                    <button class="fc-button fc-button-secondary" type="submit" aria-label="Ativar V{{ $process->version }} de {{ $process->name }}">Ativar</button>
-                                </form>
+                    <details class="fc-process-family">
+                        <summary class="fc-process-family-summary">
+                            <span class="fc-process-row-main">
+                                <strong>{{ $latest->name }}</strong>
+                                <small>{{ $latest->description ?: 'Sem descrição' }}</small>
+                            </span>
+                            <span @class(['fc-status-pill', 'is-published' => $active !== null])>{{ $active ? 'Em uso · V'.$active->version : ($summaryVersion->status === 'draft' ? 'Rascunho · V'.$summaryVersion->version : 'Sem versão ativa') }}</span>
+                            @if (! $active && $latest->status === 'published')
+                                <span class="fc-status-pill is-superseded">Publicada · V{{ $latest->version }}</span>
+                            @elseif ($active && $latest->status === 'draft' && $latest->id !== $active->id)
+                                <span class="fc-status-pill">Rascunho · V{{ $latest->version }}</span>
                             @endif
-                            <form method="POST" action="{{ route('master.processes.destroy', $process) }}" class="fc-process-row-delete" data-confirm="Excluir permanentemente este processo e todas as versões? A exclusão só prosseguirá se nenhuma versão tiver solicitações ou histórico no Flowable.">
-                                @csrf @method('DELETE')
-                                <button class="fc-button fc-button-danger" type="submit" aria-label="Excluir {{ $process->name }} e todas as versões" title="Excluir processo e todas as versões">Excluir</button>
-                            </form>
+                            <span class="fc-row-date">{{ $family['versions']->count() }} {{ $family['versions']->count() === 1 ? 'versão' : 'versões' }} · Atualizado {{ $family['updated_at']->copy()->setTimezone(config('app.display_timezone'))->format('d/m/Y H:i') }}</span>
+                            <span class="fc-process-family-chevron" aria-hidden="true"></span>
+                        </summary>
+                        <div class="fc-process-family-content">
+                            <div class="fc-process-version-list" aria-label="Versões de {{ $latest->name }}">
+                                @foreach ($family['versions'] as $version)
+                                    @php $isCurrentPublished = $active?->id === $version->id; @endphp
+                                    <div class="fc-process-version-row">
+                                        <a class="fc-process-version-link" href="{{ route('master.processes.editor', $version) }}">
+                                            <strong>Versão V{{ $version->version }}</strong>
+                                            <small>{{ $version->status === 'draft' ? 'Rascunho' : ($isCurrentPublished ? 'Recebe novas solicitações' : 'Publicada') }} · Atualizada {{ $version->updated_at->copy()->setTimezone(config('app.display_timezone'))->format('d/m/Y H:i') }}</small>
+                                        </a>
+                                        <span @class(['fc-status-pill', 'is-published' => $isCurrentPublished])>{{ $version->status === 'draft' ? 'Rascunho' : ($isCurrentPublished ? 'Em uso' : 'Publicada') }}</span>
+                                        <div class="fc-process-row-actions">
+                                            @if ($version->status === 'published' && ! $isCurrentPublished)
+                                                <form method="POST" action="{{ route('master.processes.activate', $version) }}" data-confirm="Ativar V{{ $version->version }} para novas solicitações? As solicitações existentes continuam na versão em que começaram.">
+                                                    @csrf
+                                                    <button class="fc-button fc-button-secondary" type="submit" aria-label="Ativar V{{ $version->version }} de {{ $version->name }}">Ativar</button>
+                                                </form>
+                                            @endif
+                                            <a class="fc-button fc-button-secondary" href="{{ route('master.processes.editor', $version) }}">Abrir versão</a>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                            <div class="fc-process-family-actions">
+                                <small>Excluir remove o processo e todas as versões. A ação só é concluída se não houver solicitações ou histórico no Flowable.</small>
+                                <form method="POST" action="{{ route('master.processes.destroy', $latest) }}" data-confirm="Excluir permanentemente {{ $latest->name }} e todas as suas versões? A exclusão só prosseguirá se nenhuma versão tiver solicitações ou histórico no Flowable.">
+                                    @csrf @method('DELETE')
+                                    <button class="fc-button fc-button-danger" type="submit">Excluir processo</button>
+                                </form>
+                            </div>
                         </div>
-                    </div>
+                    </details>
                 @endforeach
                 @if ($processes->isEmpty())
                     <div class="fc-empty-state"><strong>Nenhum processo ainda</strong><span>Crie um rascunho acima para abrir o editor BPMN.</span></div>
+                @endif
+                @if ($processes->hasPages())
+                    <div class="fc-process-pagination">
+                        <p>Exibindo <strong>{{ $processes->firstItem() }}–{{ $processes->lastItem() }}</strong> de <strong>{{ $processes->total() }}</strong> processos</p>
+                        {{ $processes->onEachSide(1)->links('processes.pagination') }}
+                    </div>
                 @endif
             </section>
         </main>

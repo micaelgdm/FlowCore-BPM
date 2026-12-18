@@ -507,3 +507,57 @@ document.querySelectorAll('[data-gateway-mode-card]').forEach((card) => {
 
     updateCard();
 });
+
+// Change process-list pages in place while keeping shareable URLs and browser history.
+const initialProcessList = document.querySelector('[data-process-list]');
+if (initialProcessList) {
+    const processListPath = window.location.pathname;
+    let processListRequest;
+
+    const loadProcessListPage = async (url, { addHistory = false } = {}) => {
+        const currentList = document.querySelector('[data-process-list]');
+        if (!currentList) return;
+
+        processListRequest?.abort();
+        processListRequest = new AbortController();
+        const request = processListRequest;
+        currentList.setAttribute('aria-busy', 'true');
+
+        try {
+            const response = await fetch(url, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' },
+                signal: request.signal,
+            });
+            if (!response.ok) throw new Error(`Não foi possível carregar a página (${response.status}).`);
+
+            const html = await response.text();
+            const nextDocument = new DOMParser().parseFromString(html, 'text/html');
+            const nextList = nextDocument.querySelector('[data-process-list]');
+            if (!nextList) throw new Error('A resposta não contém a lista de processos.');
+
+            currentList.replaceWith(nextList);
+            if (addHistory) window.history.pushState({ flowcoreProcessList: true }, '', url);
+        } catch (error) {
+            if (error.name === 'AbortError') return;
+            currentList.removeAttribute('aria-busy');
+            if (addHistory) window.location.assign(url);
+            else window.location.reload();
+        }
+    };
+
+    document.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) return;
+        const link = event.target.closest('[data-process-list] .fc-process-pagination a');
+        if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target) return;
+
+        const destination = new URL(link.href, window.location.href);
+        if (destination.origin !== window.location.origin || destination.pathname !== processListPath) return;
+
+        event.preventDefault();
+        loadProcessListPage(destination.href, { addHistory: true });
+    });
+
+    window.addEventListener('popstate', () => {
+        if (window.location.pathname === processListPath) loadProcessListPage(window.location.href);
+    });
+}

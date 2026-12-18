@@ -19,6 +19,7 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -27,14 +28,31 @@ use RuntimeException;
 
 class ProcessDefinitionController extends Controller
 {
-    public function index(FlowableClient $flowable): View
+    public function index(Request $request, FlowableClient $flowable): View
     {
-        $processes = ProcessDefinition::query()->latest('updated_at')->get();
-        $currentPublishedByFamily = $processes
-            ->where('is_active', true)
+        $processRecords = ProcessDefinition::query()->latest('updated_at')->get();
+        $processFamilies = $processRecords
             ->groupBy('family_uuid')
-            ->map(fn ($versions) => $versions->first()->id)
-            ->all();
+            ->map(function ($versions): array {
+                $versions = $versions->sortByDesc('version')->values();
+
+                return [
+                    'versions' => $versions,
+                    'active' => $versions->first(fn (ProcessDefinition $version): bool => $version->is_active && $version->status === 'published'),
+                    'latest' => $versions->first(),
+                    'updated_at' => $versions->max('updated_at'),
+                ];
+            })
+            ->sortByDesc('updated_at')
+            ->values();
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $processes = new LengthAwarePaginator(
+            $processFamilies->forPage($page, 5)->values(),
+            $processFamilies->count(),
+            5,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()],
+        );
         $requestMetrics = ProcessInstance::query()
             ->selectRaw('COUNT(*) as total_count')
             ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as running_count', ['running'])
@@ -157,7 +175,6 @@ class ProcessDefinitionController extends Controller
 
         return view('processes.index', [
             'processes' => $processes,
-            'currentPublishedByFamily' => $currentPublishedByFamily,
             'requestMetrics' => $requestMetrics,
             'processMetrics' => $processMetrics,
             'recentRequests' => $recentRequests,

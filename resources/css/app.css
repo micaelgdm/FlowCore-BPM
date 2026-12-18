@@ -1929,6 +1929,47 @@ html[data-theme="dark"] .fc-password-toggle:hover { color: #c4e3cf; background: 
 .fc-access-page-ellipsis { min-width: 18px; padding-inline: 2px; border-color: transparent; background: transparent; font-weight: 400; }
 @media (max-width: 620px) { .fc-access-bulk-toolbar { align-items: flex-start; } .fc-access-pagination { align-items: flex-start; flex-direction: column; } .fc-access-pagination nav { gap: 4px; } .fc-access-pagination nav button { min-width: 31px; min-height: 32px; padding-inline: 7px; } }
 
+/* Process family list: keep each workflow together and disclose its versions on demand. */
+.fc-process-family { border-bottom: 1px solid var(--fc-line); }
+.fc-process-family:last-of-type { border-bottom: 0; }
+.fc-process-family-summary { display: flex; min-height: 78px; align-items: center; gap: 14px; padding: 14px 24px; color: var(--fc-ink); cursor: pointer; list-style: none; transition: background .18s ease; }
+.fc-process-family-summary::-webkit-details-marker { display: none; }
+.fc-process-family-summary:focus-visible { outline: 3px solid rgb(79 124 255 / 38%); outline-offset: -3px; }
+.fc-process-family-summary:hover, .fc-process-family[open] > .fc-process-family-summary { background: #f3f8f4; }
+.fc-process-family-summary .fc-process-row-main { flex: 1 1 auto; }
+.fc-process-family-summary .fc-row-date { flex: 0 0 auto; }
+.fc-process-family-chevron { width: 9px; height: 9px; flex: 0 0 auto; border-right: 2px solid var(--fc-muted); border-bottom: 2px solid var(--fc-muted); transform: rotate(45deg) translateY(-2px); transition: transform .18s ease; }
+.fc-process-family[open] > .fc-process-family-summary .fc-process-family-chevron { transform: rotate(225deg) translate(-2px, -1px); }
+.fc-process-family-content { padding: 0 24px 18px; background: var(--fc-surface-soft); }
+.fc-process-version-list { overflow: hidden; border: 1px solid var(--fc-line); border-radius: 12px; background: var(--fc-surface); }
+.fc-process-version-row { display: flex; min-height: 64px; align-items: center; gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--fc-line); }
+.fc-process-version-row:last-child { border-bottom: 0; }
+.fc-process-version-link { display: grid; min-width: 0; flex: 1; gap: 4px; color: var(--fc-ink); text-decoration: none; }
+.fc-process-version-link:hover strong { color: var(--fc-primary); }
+.fc-process-version-link strong { font-size: 13px; font-weight: 650; }
+.fc-process-version-link small, .fc-process-family-actions > small { color: var(--fc-muted); font-size: 11px; line-height: 1.5; }
+.fc-process-row-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
+.fc-process-row-actions form { margin: 0; }
+.fc-process-family-actions { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 14px; }
+.fc-process-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 14px 22px; border-top: 1px solid var(--fc-line); }
+.fc-process-pagination > p { margin: 0; color: var(--fc-muted); font-size: 12px; }
+.fc-process-pagination > p strong { color: var(--fc-ink); font-weight: 650; }
+.fc-process-pagination nav.fc-user-pagination-links { margin: 0; padding: 0; border: 0; }
+.fc-process-pagination nav.fc-user-pagination-links svg { width: 16px; height: 16px; }
+html[data-theme="dark"] .fc-process-family-summary:hover,
+html[data-theme="dark"] .fc-process-family[open] > .fc-process-family-summary { background: #1a2a20; }
+html[data-theme="dark"] .fc-process-version-link:hover strong { color: #9bd3ad; }
+@media (max-width: 760px) {
+    .fc-process-family-summary { flex-wrap: wrap; gap: 9px 12px; padding: 14px; }
+    .fc-process-family-summary .fc-process-row-main { flex-basis: calc(100% - 26px); }
+    .fc-process-family-summary .fc-row-date { flex: 1 1 auto; }
+    .fc-process-family-content { padding: 0 14px 14px; }
+    .fc-process-version-row { flex-wrap: wrap; gap: 8px; padding: 12px; }
+    .fc-process-version-link { flex-basis: calc(100% - 10px); }
+    .fc-process-family-actions { align-items: flex-start; flex-direction: column; }
+    .fc-process-pagination { align-items: flex-start; flex-direction: column; padding-inline: 14px; }
+}
+
 /* Reusable dropdown-list registry */
 .fc-dropdown-create { margin-bottom: 22px; }
 .fc-dropdown-section-heading { margin-bottom: 18px; }
