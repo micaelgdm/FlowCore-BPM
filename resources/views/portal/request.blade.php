@@ -17,12 +17,13 @@
         </header>
         <main class="fc-list-content">
             @if (session('status')) <div class="fc-flash-success" role="status">{{ session('status') }}</div> @endif
-            <section class="fc-list-heading"><div><span class="fc-eyebrow">ACOMPANHAMENTO</span><h2>Detalhes da solicitação</h2><p>Consulte os dados enviados e as decisões registradas na execução.</p></div></section>
+            <section class="fc-list-heading"><div><span class="fc-eyebrow">{{ $isMonitorView ? 'ACOMPANHAMENTO GERENCIAL · SOMENTE LEITURA' : 'ACOMPANHAMENTO' }}</span><h2>Detalhes da solicitação</h2><p>Consulte os dados enviados, a etapa atual e as decisões registradas na execução.</p></div></section>
             <dl class="fc-request-summary">
                 <div><dt>Processo</dt><dd>{{ $instance->processDefinition->name }} · versão {{ $instance->processDefinition->version }}</dd></div>
                 <div><dt>Status</dt><dd>{{ match ($instance->status) { 'running' => 'Em andamento no motor de processos', 'completed' => 'Concluída no motor de processos', 'cancelled' => 'Encerrada no motor de processos', default => 'Falha ao iniciar' } }}</dd></div>
                 <div><dt>ID da solicitação</dt><dd>{{ $instance->displayId() }}</dd></div>
                 <div><dt>Enviada em</dt><dd>{{ $instance->created_at->copy()->setTimezone(config('app.display_timezone'))->format('d/m/Y H:i') }}</dd></div>
+                @if ($isMonitorView)<div><dt>Solicitante</dt><dd>{{ $instance->starter?->name ?? 'Solicitante indisponível' }}</dd></div>@endif
                 @foreach ($instance->processDefinition->form_schema ?? [] as $field)
                     @if (array_key_exists($field['key'], $instance->form_data ?? []))
                         <div><dt>{{ $field['label'] }}</dt><dd>@include('shared.field-value', ['value' => $instance->form_data[$field['key']], 'instance' => $instance])</dd></div>
@@ -72,7 +73,7 @@
                     @endforeach
                 </section>
             @endif
-            <a class="fc-button fc-button-primary" href="{{ route('portal.processes.index') }}">Voltar aos processos</a>
+            <a class="fc-button fc-button-primary" href="{{ $isMonitorView ? route('portal.monitoring.index') : route('portal.processes.index') }}">{{ $isMonitorView ? 'Voltar ao acompanhamento' : 'Voltar aos processos' }}</a>
         </main>
     </div>
 </body>

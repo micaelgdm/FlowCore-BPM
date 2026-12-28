@@ -2012,4 +2012,55 @@ html[data-theme="dark"] .fc-dropdown-list-count,
 html[data-theme="dark"] .fc-dropdown-list-meta,
 html[data-theme="dark"] .fc-dropdown-status-form small { color: var(--fc-muted); }
 
+.fc-monitoring-settings { display: grid; gap: 18px; }
+.fc-monitoring-setup { display: grid; gap: 16px; }
+.fc-monitoring-enable { display: flex; align-items: flex-start; gap: 12px; padding: 15px 16px; border: 1px solid var(--fc-line); border-radius: 12px; background: var(--fc-surface-soft); cursor: pointer; }
+.fc-monitoring-enable input, .fc-monitoring-option input { width: 17px; height: 17px; flex: 0 0 auto; margin-top: 2px; accent-color: var(--fc-primary); }
+.fc-monitoring-enable > span, .fc-monitoring-option > span { display: grid; min-width: 0; gap: 4px; }
+.fc-monitoring-enable strong, .fc-monitoring-option strong { color: var(--fc-ink); font-size: 13px; font-weight: 650; }
+.fc-monitoring-enable small, .fc-monitoring-option small, .fc-monitoring-empty { color: var(--fc-muted); font-size: 11px; line-height: 1.5; }
+.fc-monitoring-options { min-width: 0; margin: 0; padding: 0; border: 0; }
+.fc-monitoring-options:disabled { opacity: .55; }
+.fc-monitoring-legend { margin-bottom: 8px; padding: 0; color: var(--fc-ink); font-size: 12px; font-weight: 650; }
+.fc-monitoring-search { display: grid; gap: 7px; margin-bottom: 14px; color: var(--fc-ink); font-size: 12px; font-weight: 600; }
+.fc-monitoring-search input { width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid var(--fc-line); border-radius: 10px; color: var(--fc-control-ink); background: var(--fc-control); font: inherit; font-size: 12px; }
+.fc-monitoring-choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.fc-monitoring-choice-section { min-width: 0; overflow: hidden; border: 1px solid var(--fc-line); border-radius: 12px; background: var(--fc-surface); }
+.fc-monitoring-choice-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--fc-line); background: var(--fc-surface-soft); }
+.fc-monitoring-choice-heading h4 { margin: 0; color: var(--fc-ink); font-size: 12px; font-weight: 650; }
+.fc-monitoring-choice-heading > span { color: var(--fc-muted); font-size: 11px; }
+.fc-monitoring-choice-list { display: grid; max-height: 270px; overflow-y: auto; padding: 4px 12px; }
+.fc-monitoring-option { display: flex; align-items: flex-start; gap: 10px; padding: 9px 3px; border-bottom: 1px solid var(--fc-line); cursor: pointer; }
+.fc-monitoring-option:last-child { border-bottom: 0; }
+.fc-monitoring-option:hover strong { color: var(--fc-primary); }
+.fc-monitoring-option[hidden] { display: none; }
+.fc-monitoring-empty { margin: 0; padding: 12px 3px; }
+.fc-monitoring-open { flex: 0 0 auto; color: var(--fc-primary); font-size: 11px; font-weight: 650; }
+html[data-theme="dark"] .fc-monitoring-option:hover strong { color: #9bd3ad; }
+@media (max-width: 760px) {
+    .fc-monitoring-choice-grid { grid-template-columns: minmax(0, 1fr); }
+    .fc-monitoring-open { display: none; }
+}
+
 html[data-theme="dark"] .fc-form-required { border-color: var(--fc-line); color: var(--fc-ink); background: var(--fc-surface-soft); }
+
+html[data-theme="dark"] .fc-current-activity-list li {
+    border-color: #34463a;
+    color: var(--fc-ink);
+    background: #1a281e;
+}
+html[data-theme="dark"] .fc-current-activity-list .fc-activity-copy strong { color: #dce8df; }
+html[data-theme="dark"] .fc-current-activity-list .fc-activity-copy small { color: #aab9ad; }
+html[data-theme="dark"] .fc-current-activity-list .fc-activity-copy .fc-activity-duration { color: #b9d1c0 !important; }
+html[data-theme="dark"] .fc-current-activity-list .fc-activity-state {
+    border: 1px solid #34463a;
+    color: #c7d8cc;
+    background: #223127;
+}
+html[data-theme="dark"] .fc-current-activity-empty { border-color: #34463a; background: #18231b; }
+html[data-theme="dark"] .fc-current-activity-empty strong { color: #dce8df; }
+html[data-theme="dark"] .fc-current-activity-empty span { color: #aab9ad; }
+html[data-theme="dark"] .fc-current-activity-empty.is-unavailable { border-color: #62532d; background: #2b2618; }
+html[data-theme="dark"] .fc-current-activity-empty.is-unavailable strong { color: #e1ca86; }
+.fc-list-content > .fc-current-activity + .fc-button,
+.fc-list-content > .fc-decision-history + .fc-button { margin-top: 18px; }

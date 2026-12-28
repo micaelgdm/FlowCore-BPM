@@ -46,6 +46,11 @@ class User extends Authenticatable
         return $this->belongsToMany(ProcessGroup::class, 'process_group_user');
     }
 
+    public function monitoringAssignments(): HasMany
+    {
+        return $this->hasMany(ProcessFamilyMonitor::class);
+    }
+
     public function initiatedProcessInstances(): HasMany
     {
         return $this->hasMany(ProcessInstance::class, 'started_by');

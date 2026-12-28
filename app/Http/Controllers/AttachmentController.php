@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ProcessInstance;
+use App\Models\ProcessFamilyMonitor;
 use App\Models\User;
 use App\Services\FlowableClient;
 use Illuminate\Http\Client\ConnectionException;
@@ -59,7 +60,8 @@ class AttachmentController extends Controller
 
     private function canViewAttachments(ProcessInstance $instance, User $user, FlowableClient $flowable): bool
     {
-        if ($user->role === 'master' || $instance->started_by === $user->id) {
+        if ($instance->started_by === $user->id
+            || ProcessFamilyMonitor::userCanMonitor($user, $instance->processDefinition->family_uuid)) {
             return true;
         }
 

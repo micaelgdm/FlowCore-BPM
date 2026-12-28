@@ -10,6 +10,7 @@ use App\Http\Controllers\DropdownListController;
 use App\Http\Controllers\ProcessAccessController;
 use App\Http\Controllers\ProcessDefinitionController;
 use App\Http\Controllers\ProcessFormController;
+use App\Http\Controllers\ProcessMonitoringController;
 use App\Http\Controllers\ProcessGroupController;
 use App\Http\Controllers\ProcessTaskController;
 use App\Http\Controllers\ProcessTaskAssignmentController;
@@ -59,6 +60,7 @@ Route::middleware(['auth', 'active', 'password.current'])->group(function () {
 Route::middleware(['auth', 'active', 'password.current'])->prefix('portal')->name('portal.')->group(function () {
     Route::get('/processes', [PortalProcessController::class, 'index'])->name('processes.index');
     Route::get('/requests', [PortalProcessController::class, 'requestsIndex'])->name('requests.index');
+    Route::get('/monitoring', [ProcessMonitoringController::class, 'index'])->name('monitoring.index');
     Route::get('/processes/{process}/start', [PortalProcessController::class, 'startForm'])->name('processes.start');
     Route::post('/processes/{process}/start', [PortalProcessController::class, 'start'])->name('processes.start.submit');
     Route::get('/requests/{uuid}', [PortalProcessController::class, 'show'])->name('requests.show');
@@ -94,6 +96,7 @@ Route::middleware(['auth', 'master', 'password.current'])->prefix('master')->nam
     Route::get('/processes/{process}/editor', [ProcessDefinitionController::class, 'edit'])->name('processes.editor');
     Route::get('/processes/{process}/form', [ProcessFormController::class, 'edit'])->name('processes.form.edit');
     Route::put('/processes/{process}/form', [ProcessFormController::class, 'update'])->name('processes.form.update');
+    Route::put('/processes/{process}/form/monitoring', [ProcessFormController::class, 'updateMonitoring'])->name('processes.form.monitoring.update');
     Route::get('/processes/{process}/tasks', [ProcessTaskAssignmentController::class, 'edit'])->name('processes.tasks.edit');
     Route::put('/processes/{process}/tasks', [ProcessTaskAssignmentController::class, 'update'])->name('processes.tasks.update');
     Route::put('/processes/{process}/diagram', [ProcessDefinitionController::class, 'updateDiagram'])->name('processes.diagram.update');

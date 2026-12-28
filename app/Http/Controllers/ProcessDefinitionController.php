@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditEvent;
 use App\Models\ProcessDefinition;
+use App\Models\ProcessFamilyMonitor;
 use App\Models\ProcessInstance;
 use App\Models\ProcessGroup;
 use App\Models\User;
@@ -373,6 +374,7 @@ class ProcessDefinitionController extends Controller
             }
 
             $deletedVersions = $lockedVersions->pluck('version')->values()->all();
+            ProcessFamilyMonitor::query()->where('family_uuid', $familyUuid)->delete();
             AuditEvent::query()->create([
                 'actor_id' => $request->user()->id,
                 'actor_name' => $request->user()->name,

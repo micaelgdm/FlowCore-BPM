@@ -561,3 +561,22 @@ if (initialProcessList) {
         if (window.location.pathname === processListPath) loadProcessListPage(window.location.href);
     });
 }
+
+const monitoringSetup = document.querySelector('.fc-monitoring-setup');
+if (monitoringSetup) {
+    const monitoringToggle = monitoringSetup.querySelector('[data-monitoring-enabled]');
+    const monitoringOptions = monitoringSetup.querySelector('[data-monitoring-options]');
+    const monitoringSearch = monitoringSetup.querySelector('[data-monitoring-search]');
+    const syncMonitoringOptions = () => {
+        if (monitoringToggle && monitoringOptions) monitoringOptions.disabled = !monitoringToggle.checked;
+    };
+
+    monitoringToggle?.addEventListener('change', syncMonitoringOptions);
+    monitoringSearch?.addEventListener('input', () => {
+        const term = monitoringSearch.value.trim().toLocaleLowerCase();
+        monitoringSetup.querySelectorAll('[data-monitoring-option]').forEach((option) => {
+            option.hidden = !option.textContent.toLocaleLowerCase().includes(term);
+        });
+    });
+    syncMonitoringOptions();
+}

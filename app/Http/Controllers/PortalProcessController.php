@@ -16,6 +16,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 use App\Models\ProcessDefinition;
+use App\Models\ProcessFamilyMonitor;
 use App\Models\ProcessGroup;
 use App\Models\ProcessInstance;
 use App\Models\TaskDelegationTransfer;
@@ -252,10 +253,12 @@ class PortalProcessController extends Controller
     public function show(Request $request, string $uuid, FlowableClient $flowable): View
     {
         $instance = ProcessInstance::query()
-            ->with(['processDefinition', 'decisions.actor', 'decisions.delegatedFromUser'])
+            ->with(['processDefinition', 'starter:id,name', 'decisions.actor', 'decisions.delegatedFromUser'])
             ->where('uuid', $uuid)
-            ->where('started_by', $request->user()->id)
             ->firstOrFail();
+        abort_unless($instance->started_by === $request->user()->id
+            || ProcessFamilyMonitor::userCanMonitor($request->user(), $instance->processDefinition->family_uuid), 404);
+        $isMonitorView = $instance->started_by !== $request->user()->id;
 
         try {
             $this->synchronizeInstanceStatus($instance, $flowable);
@@ -345,6 +348,7 @@ class PortalProcessController extends Controller
             'currentActivities' => $currentActivities,
             'activityLookupAvailable' => $activityLookupAvailable,
             'decisionHistory' => $decisionHistory,
+            'isMonitorView' => $isMonitorView,
         ]);
     }
 

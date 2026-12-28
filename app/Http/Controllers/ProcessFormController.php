@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditEvent;
 use App\Models\DropdownList;
+use App\Models\ProcessFamilyMonitor;
 use App\Models\ProcessDefinition;
+use App\Models\ProcessGroup;
+use App\Models\User;
 use App\Support\FormFieldCalculation;
 use App\Support\FormVisibilityRule;
 use Illuminate\Http\RedirectResponse;
@@ -23,13 +26,93 @@ class ProcessFormController extends Controller
             ->where(fn ($query) => $query->where('is_active', true)->orWhereIn('id', $usedListIds))
             ->orderBy('name')
             ->get();
+        $monitorAssignments = ProcessFamilyMonitor::query()
+            ->where('family_uuid', $process->family_uuid)
+            ->get();
 
         return view('processes.form-builder', [
             'process' => $process,
             'fields' => $fields,
             'optionLists' => $optionLists,
+            'monitoringEnabled' => $monitorAssignments->isNotEmpty(),
+            'monitorUserIds' => $monitorAssignments->pluck('user_id')->filter()->map(fn ($id): int => (int) $id)->all(),
+            'monitorGroupIds' => $monitorAssignments->pluck('process_group_id')->filter()->map(fn ($id): int => (int) $id)->all(),
+            'monitorUsers' => User::query()->where('is_active', true)->where('role', '!=', 'master')->orderBy('name')->get(['id', 'name', 'email']),
+            'monitorGroups' => ProcessGroup::query()->withCount('users')->orderBy('name')->get(['id', 'name', 'description']),
             'readOnly' => $process->status !== 'draft',
         ]);
+    }
+
+    public function updateMonitoring(Request $request, ProcessDefinition $process): RedirectResponse
+    {
+        $data = $request->validate([
+            'monitoring_enabled' => ['nullable', 'boolean'],
+            'monitoring_user_ids' => ['nullable', 'array'],
+            'monitoring_user_ids.*' => ['required', 'integer', 'distinct', 'exists:users,id'],
+            'monitoring_group_ids' => ['nullable', 'array'],
+            'monitoring_group_ids.*' => ['required', 'integer', 'distinct', 'exists:process_groups,id'],
+        ]);
+
+        $enabled = (bool) ($data['monitoring_enabled'] ?? false);
+        $userIds = $enabled ? array_map('intval', $data['monitoring_user_ids'] ?? []) : [];
+        $groupIds = $enabled ? array_map('intval', $data['monitoring_group_ids'] ?? []) : [];
+
+        if ($enabled && $userIds === [] && $groupIds === []) {
+            return back()->withErrors(['monitoring_access' => 'Selecione pelo menos um usuário ou grupo para acompanhar as solicitações.'])->withInput();
+        }
+
+        $users = User::query()
+            ->whereIn('id', $userIds)
+            ->where('is_active', true)
+            ->where('role', '!=', 'master')
+            ->orderBy('name')
+            ->get(['id', 'name']);
+        $groups = ProcessGroup::query()->whereIn('id', $groupIds)->orderBy('name')->get(['id', 'name']);
+
+        if ($users->count() !== count($userIds)) {
+            return back()->withErrors(['monitoring_access' => 'A lista contém uma conta inativa ou sem permissão para receber este acesso.'])->withInput();
+        }
+        if ($groups->count() !== count($groupIds)) {
+            return back()->withErrors(['monitoring_access' => 'A lista contém um grupo que não está mais disponível.'])->withInput();
+        }
+
+        $previous = ProcessFamilyMonitor::query()
+            ->with(['user:id,name', 'group:id,name'])
+            ->where('family_uuid', $process->family_uuid)
+            ->get();
+        $previousUserIds = $previous->pluck('user_id')->filter()->map(fn ($id): int => (int) $id)->sort()->values()->all();
+        $previousGroupIds = $previous->pluck('process_group_id')->filter()->map(fn ($id): int => (int) $id)->sort()->values()->all();
+        sort($userIds);
+        sort($groupIds);
+
+        DB::transaction(function () use ($process, $request, $users, $groups, $userIds, $groupIds, $previousUserIds, $previousGroupIds): void {
+            ProcessFamilyMonitor::query()->where('family_uuid', $process->family_uuid)->delete();
+
+            foreach ($userIds as $userId) {
+                ProcessFamilyMonitor::query()->create(['family_uuid' => $process->family_uuid, 'user_id' => $userId]);
+            }
+            foreach ($groupIds as $groupId) {
+                ProcessFamilyMonitor::query()->create(['family_uuid' => $process->family_uuid, 'process_group_id' => $groupId]);
+            }
+
+            if ($previousUserIds !== $userIds || $previousGroupIds !== $groupIds) {
+                AuditEvent::query()->create([
+                    'actor_id' => $request->user()->id,
+                    'actor_name' => $request->user()->name,
+                    'action' => 'process.monitoring.updated',
+                    'subject' => "{$process->name} · acompanhamento gerencial",
+                    'details' => [
+                        'family_uuid' => $process->family_uuid,
+                        'users' => $users->map(fn (User $user): array => ['id' => $user->id, 'name' => $user->name])->values()->all(),
+                        'groups' => $groups->map(fn (ProcessGroup $group): array => ['id' => $group->id, 'name' => $group->name])->values()->all(),
+                    ],
+                ]);
+            }
+        });
+
+        return redirect()->route('master.processes.form.edit', $process)->with('status', $userIds === [] && $groupIds === []
+            ? 'Acompanhamento gerencial desativado para este processo.'
+            : 'Acompanhamento gerencial salvo para todas as versões deste processo.');
     }
 
     public function update(Request $request, ProcessDefinition $process): RedirectResponse

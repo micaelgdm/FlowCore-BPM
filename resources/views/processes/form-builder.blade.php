@@ -40,6 +40,61 @@
                     <div class="fc-form-builder-actions"><a class="fc-button fc-button-secondary" href="{{ route('master.processes.editor', $process) }}">Voltar ao processo</a></div>
                 @endif
             </form>
+            @php
+                $selectedMonitorUserIds = array_map('intval', old('monitoring_user_ids', $monitorUserIds));
+                $selectedMonitorGroupIds = array_map('intval', old('monitoring_group_ids', $monitorGroupIds));
+                $monitoringIsEnabled = (bool) old('monitoring_enabled', $monitoringEnabled);
+            @endphp
+            <section class="fc-create-card fc-monitoring-settings">
+                <div class="fc-dropdown-section-heading">
+                    <h3>Acompanhamento gerencial</h3>
+                    <p>Libere uma visão somente para leitura das solicitações deste processo, incluindo todas as versões, dados enviados, etapa atual, histórico e anexos.</p>
+                </div>
+                <form method="POST" action="{{ route('master.processes.form.monitoring.update', $process) }}" class="fc-monitoring-setup">
+                    @csrf @method('PUT')
+                    <label class="fc-monitoring-enable">
+                        <input type="checkbox" name="monitoring_enabled" value="1" data-monitoring-enabled @checked($monitoringIsEnabled)>
+                        <span><strong>Permitir acompanhamento das solicitações</strong><small>Quem for selecionado poderá consultar solicitações iniciadas por outras pessoas, sem aprovar nem executar etapas.</small></span>
+                    </label>
+                    @error('monitoring_access') <small class="fc-form-error" role="alert">{{ $message }}</small> @enderror
+                    @if (collect($errors->keys())->contains(fn (string $key): bool => str_starts_with($key, 'monitoring_') && $key !== 'monitoring_access'))
+                        <small class="fc-form-error" role="alert">Revise a seleção de usuários e grupos do acompanhamento.</small>
+                    @endif
+                    <fieldset class="fc-monitoring-options" data-monitoring-options @disabled(! $monitoringIsEnabled)>
+                        <legend class="fc-monitoring-legend">Pessoas e grupos autorizados</legend>
+                        <label class="fc-monitoring-search"><span>Filtrar usuários e grupos</span><input type="search" data-monitoring-search placeholder="Digite um nome ou e-mail" autocomplete="off"></label>
+                        <div class="fc-monitoring-choice-grid">
+                            <section class="fc-monitoring-choice-section" aria-labelledby="fc-monitor-users-title">
+                                <div class="fc-monitoring-choice-heading"><h4 id="fc-monitor-users-title">Usuários</h4><span>{{ $monitorUsers->count() }}</span></div>
+                                <div class="fc-monitoring-choice-list">
+                                    @forelse ($monitorUsers as $user)
+                                        <label class="fc-monitoring-option" data-monitoring-option>
+                                            <input type="checkbox" name="monitoring_user_ids[]" value="{{ $user->id }}" @checked(in_array($user->id, $selectedMonitorUserIds, true))>
+                                            <span><strong>{{ $user->name }}</strong><small>{{ $user->email }}</small></span>
+                                        </label>
+                                    @empty
+                                        <p class="fc-monitoring-empty">Nenhum usuário ativo disponível.</p>
+                                    @endforelse
+                                </div>
+                            </section>
+                            <section class="fc-monitoring-choice-section" aria-labelledby="fc-monitor-groups-title">
+                                <div class="fc-monitoring-choice-heading"><h4 id="fc-monitor-groups-title">Grupos</h4><span>{{ $monitorGroups->count() }}</span></div>
+                                <div class="fc-monitoring-choice-list">
+                                    @forelse ($monitorGroups as $group)
+                                        <label class="fc-monitoring-option" data-monitoring-option>
+                                            <input type="checkbox" name="monitoring_group_ids[]" value="{{ $group->id }}" @checked(in_array($group->id, $selectedMonitorGroupIds, true))>
+                                            <span><strong>{{ $group->name }}</strong><small>{{ $group->users_count }} {{ $group->users_count === 1 ? 'integrante' : 'integrantes' }}{{ $group->description ? ' · '.$group->description : '' }}</small></span>
+                                        </label>
+                                    @empty
+                                        <p class="fc-monitoring-empty">Nenhum grupo cadastrado.</p>
+                                    @endforelse
+                                </div>
+                            </section>
+                        </div>
+                    </fieldset>
+                    <div class="fc-form-builder-actions"><button type="submit" class="fc-button fc-button-primary">Salvar acompanhamento</button></div>
+                </form>
+            </section>
             @unless ($readOnly)
                 <template id="form-field-template" data-form-field-template>@include('processes.partials.form-field', ['field' => [], 'index' => '__INDEX__', 'allowDropdownLists' => true, 'optionLists' => $optionLists])</template>
             @endunless
