@@ -119,16 +119,13 @@ class DropdownListController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:120', Rule::unique('dropdown_lists', 'name')->ignore($list?->id)],
             'description' => ['nullable', 'string', 'max:500'],
-            'options' => ['required', 'string', 'max:20000'],
+            'options' => ['required', 'string', 'max:500000'],
         ]);
 
         $validator->after(function ($validator) use ($request): void {
             $options = $this->normalizeOptions((string) $request->input('options', ''));
             if (count($options) < 2) {
                 $validator->errors()->add('options', 'Informe pelo menos duas opções diferentes, uma por linha.');
-            }
-            if (count($options) > 200) {
-                $validator->errors()->add('options', 'Cada lista pode ter no máximo 200 opções.');
             }
             if (collect($options)->contains(fn (string $option): bool => mb_strlen($option) > 100)) {
                 $validator->errors()->add('options', 'Cada opção pode ter até 100 caracteres.');

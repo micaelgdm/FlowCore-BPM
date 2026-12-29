@@ -25,7 +25,7 @@
                     @csrf
                     <label class="fc-form-field"><span>Nome da lista</span><input name="name" value="{{ old('name') }}" maxlength="120" placeholder="Ex.: Motivo da solicitação" required>@error('name')<small class="fc-form-error">{{ $message }}</small>@enderror</label>
                     <label class="fc-form-field"><span>Descrição <span>(opcional)</span></span><input name="description" value="{{ old('description') }}" maxlength="500" placeholder="Quando esta lista deve ser usada">@error('description')<small class="fc-form-error">{{ $message }}</small>@enderror</label>
-                    <label class="fc-form-field fc-dropdown-options"><span>Opções</span><textarea name="options" rows="6" maxlength="20000" placeholder="Uma opção por linha" required>{{ old('options') }}</textarea><small>De 2 a 200 opções, com até 100 caracteres cada.</small>@error('options')<small class="fc-form-error">{{ $message }}</small>@enderror</label>
+                    <label class="fc-form-field fc-dropdown-options"><span>Opções</span><textarea name="options" rows="6" maxlength="500000" placeholder="Uma opção por linha" required>{{ old('options') }}</textarea><small>Mínimo de 2 opções; cada opção pode ter até 100 caracteres.</small>@error('options')<small class="fc-form-error">{{ $message }}</small>@enderror</label>
                     <div class="fc-dropdown-form-actions"><button class="fc-button fc-button-primary" type="submit">Cadastrar lista</button></div>
                 </form>
             </section>
@@ -51,7 +51,7 @@
                                 @csrf @method('PUT')
                                 <label class="fc-form-field"><span>Nome da lista</span><input name="name" value="{{ $list->name }}" maxlength="120" required></label>
                                 <label class="fc-form-field"><span>Descrição <span>(opcional)</span></span><input name="description" value="{{ $list->description }}" maxlength="500"></label>
-                                <label class="fc-form-field fc-dropdown-options"><span>Opções, uma por linha</span><textarea name="options" rows="7" maxlength="20000" required>{{ implode("\n", $list->options ?? []) }}</textarea><small>Alterar a lista não altera campos de processos já salvos. Para usar as opções novas, selecione novamente a lista no rascunho do processo.</small></label>
+                                <label class="fc-form-field fc-dropdown-options"><span>Opções, uma por linha</span><textarea name="options" rows="7" maxlength="500000" required>{{ implode("\n", $list->options ?? []) }}</textarea><small>Alterar a lista não altera campos de processos já salvos. Para usar as opções novas, selecione novamente a lista no rascunho do processo.</small></label>
                                 <div class="fc-dropdown-form-actions"><button class="fc-button fc-button-secondary" type="submit">Salvar alterações</button></div>
                             </form>
                             <form method="POST" action="{{ route('master.dropdown-lists.status.update', ['list' => $list] + request()->only(['q', 'status', 'page'])) }}" class="fc-dropdown-status-form">
