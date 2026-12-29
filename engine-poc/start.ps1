@@ -24,12 +24,8 @@ Get-Content $secretFile | ForEach-Object {
 $env:JAVA_HOME = $javaHome
 $env:PATH = (Join-Path $javaHome 'bin') + ';' + $env:PATH
 
-$scheduler = Start-Process -FilePath $php `
-    -ArgumentList @('artisan', 'schedule:work') `
-    -WorkingDirectory $projectRoot `
-    -WindowStyle Hidden `
-    -PassThru
-
+# O agendador roda exclusivamente no serviço FlowCoreAgendador.
+# Este serviço mantém apenas o motor Flowable.
 Push-Location $PSScriptRoot
 try {
     & $maven -B spring-boot:run
@@ -37,7 +33,6 @@ try {
 }
 finally {
     Pop-Location
-    if ($scheduler -and -not $scheduler.HasExited) {
-        Stop-Process -Id $scheduler.Id -Force
-    }
 }
+
+exit
