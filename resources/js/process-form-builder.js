@@ -264,13 +264,13 @@ document.querySelectorAll('[data-form-fields]').forEach((fieldList) => {
         content.hidden = true;
         group.append(content);
         if (cardIndex >= 0) {
-            renderCardSettings(group, card, cardIndex);
             const addField = document.createElement('button');
             addField.type = 'button';
             addField.className = 'fc-button fc-button-secondary fc-form-card-add-field';
             addField.dataset.addFieldToCard = '';
             addField.textContent = '+ Adicionar campo neste card';
             content.append(addField);
+            renderCardSettings(group, card, cardIndex);
         }
         return group;
     };
@@ -287,7 +287,9 @@ document.querySelectorAll('[data-form-fields]').forEach((fieldList) => {
             const group = currentGroups.get(name) || (cardIndex >= 0 ? makeFormCard(formCards[cardIndex], cardIndex) : makeFormCard({ name }, -1));
             const content = group.querySelector('[data-form-field-group-content]');
             content.querySelectorAll(':scope > [data-form-field]').forEach((field) => field.remove());
-            fields.filter((field) => (field.querySelector('[data-form-card-select]')?.value || 'Sem card') === name).forEach((field) => content.append(field));
+            const insertionPoint = content.querySelector('[data-add-field-to-card]') || content.querySelector('[data-form-card-settings]');
+            fields.filter((field) => (field.querySelector('[data-form-card-select]')?.value || 'Sem card') === name)
+                .forEach((field) => content.insertBefore(field, insertionPoint));
             const count = content.querySelectorAll('[data-form-field]').length;
             group.querySelector('[data-form-field-group-count]').textContent = `${count} ${count === 1 ? 'campo' : 'campos'}`;
             if (!group.isConnected) fieldList.append(group);
