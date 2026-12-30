@@ -1571,7 +1571,7 @@ html[data-theme="dark"] .fc-button-danger:hover:not(:disabled) { border-color: #
 .fc-form-field-group-toggle small { color: #77849a; font-size: 11px; }
 .fc-form-field-group-chevron { display: grid; width: 28px; height: 28px; flex: 0 0 auto; place-items: center; border: 1px solid #d7e4da; border-radius: 9px; color: #176143; background: #fff; transition: transform .16s ease; }
 .fc-form-field-group-toggle[aria-expanded="true"] .fc-form-field-group-chevron { transform: rotate(180deg); }
-.fc-form-field-group-content { display: grid; gap: 10px; padding: 0 12px 12px; }
+.fc-form-field-group-content { display: grid; gap: 12px; padding: 12px; }
 .fc-form-card-settings { display: grid; gap: 12px; margin: 0 0 2px; padding: 15px; border: 1px solid #e3ebe5; border-radius: 12px; background: #f8fbf8; }
 .fc-form-card-settings > .fc-form-field { max-width: 520px; }
 .fc-form-card-condition-editor { display: grid; gap: 12px; }
@@ -1615,7 +1615,7 @@ html[data-theme="dark"] .fc-form-card-settings { border-color: var(--fc-line); c
 html[data-theme="dark"] .fc-start-card { border-color: var(--fc-line); color: var(--fc-ink); background: var(--fc-surface); }
 html[data-theme="dark"] .fc-start-card h3 { color: var(--fc-ink); }
 @media (max-width: 700px) {
-    .fc-form-field-group-content { padding: 0 8px 8px; }
+    .fc-form-field-group-content { padding: 12px 8px 8px; }
     .fc-form-field-group-header { gap: 3px; padding-right: 7px; }
     .fc-form-field-heading { min-height: 66px; padding: 10px 12px; }
     .fc-form-field-summary-badges { max-width: 90px; }
