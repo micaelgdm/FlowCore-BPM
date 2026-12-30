@@ -270,31 +270,51 @@ document.querySelectorAll('[data-assignment-type]').forEach((typeSelect) => {
 document.querySelectorAll('[data-member-picker]').forEach((picker) => {
     const search = picker.querySelector('[data-member-search]');
     const count = picker.querySelector('[data-member-count]');
-    const options = [...picker.querySelectorAll('[data-member-option]')];
+    const summaryCount = picker.closest('.fc-group-card')?.querySelector('[data-group-member-count]');
+    const selectedList = picker.querySelector('[data-member-selected-list]');
+    const resultsPanel = picker.querySelector('[data-member-results]');
+    const resultsList = picker.querySelector('[data-member-results-list]');
+    const sourceList = picker.querySelector('[data-member-options-store]');
     const emptyState = picker.querySelector('[data-member-empty]');
+    const selectedEmpty = picker.querySelector('[data-member-selected-empty]');
+    const options = [...picker.querySelectorAll('[data-member-option]')];
+    const normalize = (value) => value.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu, '');
 
-    const updateCount = () => {
-        const selected = options.filter((option) => option.querySelector('input')?.checked).length;
-        count.textContent = `${selected} ${selected === 1 ? 'selecionado' : 'selecionados'}`;
-    };
-
-    search?.addEventListener('input', () => {
-        const query = search.value.trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu, '');
-        let visibleOptions = 0;
+    const update = () => {
+        const query = normalize(search?.value.trim() || '');
+        let selectedCount = 0;
+        let resultCount = 0;
 
         options.forEach((option) => {
-            const text = option.textContent.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu, '');
-            option.hidden = !text.includes(query);
-            if (!option.hidden) visibleOptions += 1;
+            const checkbox = option.querySelector('input');
+            if (checkbox?.checked) {
+                selectedList?.append(option);
+                option.hidden = false;
+                selectedCount += 1;
+                return;
+            }
+
+            if (query && normalize(option.textContent).includes(query)) {
+                resultsList?.append(option);
+                option.hidden = false;
+                resultCount += 1;
+            } else {
+                sourceList?.append(option);
+                option.hidden = true;
+            }
         });
 
-        emptyState.hidden = visibleOptions > 0;
-    });
+        if (count) count.textContent = `${selectedCount} ${selectedCount === 1 ? 'selecionado' : 'selecionados'}`;
+        if (summaryCount) summaryCount.textContent = `${selectedCount} ${selectedCount === 1 ? 'membro' : 'membros'}`;
+        if (selectedEmpty) selectedEmpty.hidden = selectedCount > 0;
+        if (resultsPanel) resultsPanel.hidden = !query;
+        if (emptyState) emptyState.hidden = !query || resultCount > 0;
+    };
 
-    picker.addEventListener('change', updateCount);
-    updateCount();
+    search?.addEventListener('input', update);
+    picker.addEventListener('change', update);
+    update();
 });
-
 document.querySelectorAll('[data-access-picker]').forEach((picker) => {
     const search = picker.querySelector('[data-access-search]');
     const count = picker.querySelector('[data-access-count]');

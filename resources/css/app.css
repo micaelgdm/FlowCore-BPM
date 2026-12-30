@@ -176,13 +176,7 @@
 .fc-group-member span { display: grid; min-width: 0; gap: 3px; }
 .fc-group-member strong { overflow: hidden; color: #34445c; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .fc-group-member small { overflow: hidden; color: #7b8798; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-.fc-member-picker { overflow: hidden; border: 1px solid #e4eaf3; border-radius: 10px; background: #fff; }
-.fc-member-picker > summary { display: grid; min-height: 48px; grid-template-columns: minmax(0, 1fr) auto 14px; align-items: center; gap: 12px; padding: 10px 13px; color: #3c506c; cursor: pointer; list-style: none; }
-.fc-member-picker > summary::-webkit-details-marker { display: none; }
-.fc-member-picker > summary > span:first-child { font-size: 12px; font-weight: 600; }
-.fc-member-picker > summary > strong { color: #6d7c92; font-size: 11px; font-weight: 500; }
-.fc-member-picker[open] > summary { border-bottom: 1px solid #edf1f6; }
-.fc-member-picker-panel { display: grid; gap: 10px; padding: 12px; }
+
 .fc-readonly-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .fc-return-target-picker { display: grid; gap: 9px; margin: 12px 0; padding: 13px; border: 1px solid #dfe6f0; border-radius: 12px; }
 .fc-return-target-picker legend { padding: 0 5px; color: #354761; font-size: 12px; font-weight: 650; }
@@ -192,7 +186,13 @@
 .fc-member-search { display: grid; gap: 5px; color: #697991; font-size: 10px; font-weight: 600; }
 .fc-member-search input { width: 100%; min-height: 38px; padding: 8px 11px; border: 1px solid #dce4ef; border-radius: 8px; color: #34445c; background: #fff; font: inherit; font-size: 12px; }
 .fc-member-search input:focus { outline: none; border-color: var(--fc-focus); box-shadow: 0 0 0 4px rgb(79 124 255 / 13%); }
-.fc-group-member-list { max-height: min(45vh, 340px); overflow: auto; align-content: start; padding: 2px; }
+.fc-group-member-current { display: grid; gap: 10px; }
+.fc-group-member-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--fc-ink); font-size: 12px; }
+.fc-group-member-section-heading span { color: var(--fc-muted); font-size: 11px; font-weight: 500; }
+.fc-group-member-current-list { max-height: none; overflow: visible; padding: 0; }
+.fc-group-member-results { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--fc-line); border-radius: 12px; background: var(--fc-surface); }
+.fc-group-member-results[hidden], .fc-group-member-options-store[hidden] { display: none; }
+.fc-group-member-results-list { max-height: min(35vh, 280px); overflow: auto; align-content: start; padding: 2px; }
 .fc-group-member[hidden] { display: none; }
 .fc-member-no-results { margin: 0; padding: 16px; color: #7b8798; font-size: 12px; text-align: center; }
 .fc-member-no-results[hidden] { display: none; }
@@ -611,14 +611,12 @@ html { scroll-behavior: smooth; }
 .fc-group-card:hover, .fc-task-assignment-card:hover { border-color: #d5def0; box-shadow: 0 12px 26px rgb(28 47 82 / 7%); }
 .fc-group-summary, .fc-task-disclosure-summary { transition: background .17s ease, padding .17s ease; }
 .fc-group-summary-toggle { transition: transform .2s cubic-bezier(.2,.75,.25,1); }
-.fc-group-summary:hover, .fc-task-disclosure-summary:hover, .fc-member-picker > summary:hover { background: #f8faff; }
+.fc-group-summary:hover, .fc-task-disclosure-summary:hover { background: #f8faff; }
 .fc-group-card[open], .fc-task-assignment-card[open] { border-color: #d5def0; box-shadow: 0 12px 28px rgb(28 47 82 / 7%); }
 .fc-group-card[open] .fc-group-form, .fc-task-assignment-card[open] .fc-task-disclosure-content { animation: fc-disclosure-in .22s cubic-bezier(.2,.75,.25,1) both; }
 .fc-group-members { border-color: #e5ebf4; border-radius: 12px; background: #fbfcff; }
 .fc-group-member { border-color: #e8edf5; border-radius: 10px; transition: background .15s ease, border-color .15s ease; }
 .fc-group-member:has(input:checked) { border-color: #bdcdfa; background: #f4f7ff; }
-.fc-member-picker { border-color: #dfe6f0; border-radius: 12px; }
-.fc-member-picker-panel { padding: 14px; }
 .fc-form-field-card { padding: 20px; }
 .fc-form-field-heading { color: #30445f; }
 .fc-visibility-rules { display: grid; gap: 12px; margin-top: 18px; padding: 16px; border: 1px solid #e5ebf4; border-radius: 12px; background: #f8faff; }
@@ -1440,7 +1438,6 @@ html { background: var(--fc-page); color: var(--fc-ink); }
 .fc-metrics-table-wrap,
 .fc-audit-event,
 .fc-user-card,
-.fc-member-picker,
 .fc-profile-delegation-card { color: var(--fc-ink); background-color: var(--fc-surface); }
 
 .fc-list-heading h2,
@@ -1463,7 +1460,6 @@ html { background: var(--fc-page); color: var(--fc-ink); }
 .fc-metrics-table-wrap,
 .fc-outbox-filters,
 .fc-audit-list,
-.fc-member-picker,
 .fc-profile-delegation-card { border-color: var(--fc-line); }
 .fc-process-row-wrap,
 .fc-process-row,
@@ -1513,7 +1509,6 @@ html[data-theme="dark"] .fc-notification-outbox,
 html[data-theme="dark"] .fc-metrics-table-wrap,
 html[data-theme="dark"] .fc-audit-event,
 html[data-theme="dark"] .fc-user-card,
-html[data-theme="dark"] .fc-member-picker,
 html[data-theme="dark"] .fc-profile-delegation-card { color: var(--fc-ink); background-color: var(--fc-surface); }
 html[data-theme="dark"] .fc-list-heading h2,
 html[data-theme="dark"] .fc-create-card h3,
@@ -1548,9 +1543,7 @@ html[data-theme="dark"] .fc-task-disclosure-content,
 html[data-theme="dark"] .fc-delegation-item,
 html[data-theme="dark"] .fc-process-data-toggle { border-color: var(--fc-line); color: var(--fc-ink); background: var(--fc-surface-tint); }
 html[data-theme="dark"] .fc-confirm-modal { border-color: var(--fc-line); color: var(--fc-ink); background: var(--fc-surface); }
-html[data-theme="dark"] .fc-condition-field-menu,
-html[data-theme="dark"] .fc-condition-field-menu > input,
-html[data-theme="dark"] .fc-member-picker-panel { border-color: var(--fc-line); color: var(--fc-ink); background-color: var(--fc-surface); }
+html[data-theme="dark"] .fc-condition-field-menu, html[data-theme="dark"] .fc-condition-field-menu > input { border-color: var(--fc-line); color: var(--fc-ink); background-color: var(--fc-surface); }
 html[data-theme="dark"] .fc-condition-field-option,
 html[data-theme="dark"] .fc-condition-field-trigger,
 html[data-theme="dark"] .fc-group-member,
@@ -1663,23 +1656,23 @@ html[data-theme="dark"] .fc-start-card h3 { color: var(--fc-ink); }
 .fc-group-summary-meta { border-color: var(--fc-line); color: var(--fc-muted); background: var(--fc-surface-soft); }
 .fc-group-members { border-color: var(--fc-line); color: var(--fc-ink); background: var(--fc-surface-tint); }
 .fc-group-members legend { color: var(--fc-body-secondary, #475569); }
-.fc-member-picker > summary { color: var(--fc-ink); background: var(--fc-surface); }
-.fc-member-picker > summary > strong { color: var(--fc-muted); }
+
+
 .fc-group-member strong { color: var(--fc-ink); }
 .fc-group-member small { color: var(--fc-muted); }
 .fc-group-member:has(input:checked) { border-color: #A8CBB3; background: #EFF7F1; }
 
 html[data-theme="dark"] .fc-group-summary,
 html[data-theme="dark"] .fc-group-summary-copy strong,
-html[data-theme="dark"] .fc-member-picker > summary,
 html[data-theme="dark"] .fc-group-member strong { color: var(--fc-ink); }
 html[data-theme="dark"] .fc-group-summary-copy small,
-html[data-theme="dark"] .fc-member-picker > summary > strong,
 html[data-theme="dark"] .fc-group-member small { color: var(--fc-muted); }
 html[data-theme="dark"] .fc-group-summary-meta,
 html[data-theme="dark"] .fc-group-members,
-html[data-theme="dark"] .fc-member-picker > summary { border-color: var(--fc-line); background: var(--fc-surface-soft); }
 html[data-theme="dark"] .fc-group-members legend { color: #D5E2D8; }
+html[data-theme="dark"] .fc-group-member-section-heading { color: var(--fc-ink); }
+html[data-theme="dark"] .fc-group-member-results { border-color: var(--fc-line); background: var(--fc-surface-tint); }
+html[data-theme="dark"] .fc-member-no-results { color: var(--fc-muted); }
 html[data-theme="dark"] .fc-group-member { border-color: var(--fc-line); color: var(--fc-ink); background: #121B15; }
 html[data-theme="dark"] .fc-group-member:has(input:checked) { border-color: #4D8960; background: #1B3324; }
 html[data-theme="dark"] .fc-group-member:hover { border-color: #4D8960; color: var(--fc-ink); background: #203B29; }

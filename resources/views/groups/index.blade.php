@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     @include('shared.favicon')
-    @include('shared.favicon')
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Grupos · FlowCore BPM</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -42,7 +41,7 @@
                                 <strong>{{ $group->name }}</strong>
                                 <small>{{ $group->description ?: 'Sem descrição' }}</small>
                             </span>
-                            <span class="fc-group-summary-meta">{{ $group->users->count() }} {{ $group->users->count() === 1 ? 'membro' : 'membros' }}</span>
+                            <span class="fc-group-summary-meta" data-group-member-count>{{ $group->users->count() }} {{ $group->users->count() === 1 ? 'membro' : 'membros' }}</span>
                             <span class="fc-group-summary-toggle" aria-hidden="true"></span>
                         </summary>
                         <form method="POST" action="{{ route('master.groups.update', $group) }}" class="fc-group-form">
@@ -54,26 +53,38 @@
                                 </div>
                                 <div class="fc-group-actions"><button class="fc-button fc-button-secondary" type="submit">Salvar grupo</button></div>
                             </div>
-                            <fieldset class="fc-group-members">
-                                <legend>Membros da equipe</legend>
-                                <details class="fc-member-picker" data-member-picker>
-                                    <summary><span>Selecionar usuários</span><strong data-member-count>{{ $group->users->count() }} selecionados</strong><span class="fc-group-summary-toggle" aria-hidden="true"></span></summary>
-                                    <div class="fc-member-picker-panel">
-                                        <label class="fc-member-search">
-                                            <span>Buscar por nome, e-mail ou perfil</span>
-                                            <input type="search" data-member-search placeholder="Digite para filtrar usuários" autocomplete="off">
-                                        </label>
-                                        <div class="fc-group-member-list" data-member-list>
-                                            @foreach ($users as $user)
-                                                <label class="fc-group-member" data-member-option>
-                                                    <input type="checkbox" name="users[]" value="{{ $user->id }}" @checked($group->users->contains('id', $user->id))>
-                                                    <span><strong>{{ $user->name }}{{ $user->is_active ? '' : ' · desativado' }}</strong><small>{{ $user->role_label }} · {{ $user->email }}</small></span>
-                                                </label>
-                                            @endforeach
-                                            <p class="fc-member-no-results" data-member-empty hidden>Nenhum usuário corresponde à busca.</p>
-                                        </div>
+                            <fieldset class="fc-group-members" data-member-picker>
+                                <legend>Membros do grupo</legend>
+                                <section class="fc-group-member-current">
+                                    <div class="fc-group-member-section-heading"><strong>Membros atuais</strong><span data-member-count>{{ $group->users->count() }} selecionados</span></div>
+                                    <div class="fc-group-member-list fc-group-member-current-list" data-member-selected-list>
+                                        @foreach ($group->users as $user)
+                                            <label class="fc-group-member" data-member-option>
+                                                <input type="checkbox" name="users[]" value="{{ $user->id }}" checked>
+                                                <span><strong>{{ $user->name }}{{ $user->is_active ? '' : ' · desativado' }}</strong><small>{{ $user->role_label }} · {{ $user->email }}</small></span>
+                                            </label>
+                                        @endforeach
                                     </div>
-                                </details>
+                                    <p class="fc-member-no-results" data-member-selected-empty @if ($group->users->isNotEmpty()) hidden @endif>Este grupo ainda não tem membros.</p>
+                                </section>
+                                <label class="fc-member-search">
+                                    <span>Adicionar usuário</span>
+                                    <input type="search" data-member-search placeholder="Digite um nome ou e-mail" autocomplete="off">
+                                </label>
+                                <div class="fc-group-member-results" data-member-results hidden>
+                                    <div class="fc-group-member-list fc-group-member-results-list" data-member-results-list></div>
+                                    <p class="fc-member-no-results" data-member-empty hidden>Nenhum usuário disponível com esse nome ou e-mail.</p>
+                                </div>
+                                <div data-member-options-store hidden>
+                                    @foreach ($users as $user)
+                                        @unless ($group->users->contains('id', $user->id))
+                                            <label class="fc-group-member" data-member-option>
+                                                <input type="checkbox" name="users[]" value="{{ $user->id }}">
+                                                <span><strong>{{ $user->name }}{{ $user->is_active ? '' : ' · desativado' }}</strong><small>{{ $user->role_label }} · {{ $user->email }}</small></span>
+                                            </label>
+                                        @endunless
+                                    @endforeach
+                                </div>
                             </fieldset>
                         </form>
                         <form method="POST" action="{{ route('master.groups.destroy', $group) }}" data-confirm="Remover este grupo?">
