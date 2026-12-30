@@ -103,9 +103,11 @@ class PortalProcessController extends Controller
 
         $rules = ['idempotency_key' => ['required', 'uuid']];
         $submitted = array_replace($request->all(), FormFieldCalculation::calculate($process->form_schema, $request->all()));
+        $formCards = collect($process->form_schema[0]['form_cards'] ?? [])->keyBy('name');
 
         foreach ($process->form_schema as $field) {
-            if (! FormFieldCondition::isVisible($field, $submitted)) {
+            $card = filled($field['form_card'] ?? null) ? $formCards->get($field['form_card']) : null;
+            if (($card && ! FormFieldCondition::isVisible($card, $submitted)) || ! FormFieldCondition::isVisible($field, $submitted)) {
                 $rules[$field['key']] = ['prohibited'];
                 continue;
             }

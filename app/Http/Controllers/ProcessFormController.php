@@ -21,6 +21,7 @@ class ProcessFormController extends Controller
     public function edit(ProcessDefinition $process): View
     {
         $fields = $process->form_schema ?? [];
+        $cards = old('cards', $fields[0]['form_cards'] ?? []);
         $usedListIds = collect($fields)->pluck('option_list_id')->filter()->map(fn ($id): int => (int) $id)->all();
         $optionLists = DropdownList::query()
             ->where(fn ($query) => $query->where('is_active', true)->orWhereIn('id', $usedListIds))
@@ -33,6 +34,7 @@ class ProcessFormController extends Controller
         return view('processes.form-builder', [
             'process' => $process,
             'fields' => $fields,
+            'cards' => is_array($cards) ? array_values($cards) : [],
             'optionLists' => $optionLists,
             'monitoringEnabled' => $monitorAssignments->isNotEmpty(),
             'monitorUserIds' => $monitorAssignments->pluck('user_id')->filter()->map(fn ($id): int => (int) $id)->all(),
@@ -121,11 +123,20 @@ class ProcessFormController extends Controller
 
         $validator = Validator::make($request->all(), [
             'fields' => ['required', 'array', 'min:1', 'max:30'],
+            'cards' => ['nullable', 'array', 'max:20'],
+            'cards.*.name' => ['required', 'string', 'max:80', 'distinct'],
+            'cards.*.visible_when_mode' => ['nullable', 'in:always,hidden_unless,shown_unless'],
+            'cards.*.visible_when_match' => ['nullable', 'in:all,any'],
+            'cards.*.conditions' => ['nullable', 'array', 'max:10'],
+            'cards.*.conditions.*.field' => ['nullable', 'string', 'max:50'],
+            'cards.*.conditions.*.operator' => ['nullable', 'in:eq,neq,contains,not_contains'],
+            'cards.*.conditions.*.value' => ['nullable', 'string', 'max:255'],
             'fields.*.key' => ['required', 'string', 'regex:/^[a-z][a-z0-9_]{0,49}$/', 'not_in:idempotency_key,_token,_method', 'distinct'],
             'fields.*.label' => ['required', 'string', 'max:100'],
             'fields.*.type' => ['required', 'in:text,textarea,number,date,select,multiselect,user,group,calculated,boolean,file'],
+            'fields.*.form_card' => ['nullable', 'string', 'max:80'],
             'fields.*.required' => ['nullable', 'boolean'],
-            'fields.*.options' => ['nullable', 'string', 'max:2000'],
+            'fields.*.options' => ['nullable', 'string'],
             'fields.*.option_list_id' => ['nullable', 'integer', 'exists:dropdown_lists,id'],
             'fields.*.calculation' => ['nullable', 'array'],
             'fields.*.calculation.left' => ['nullable', 'string', 'max:50'],
@@ -147,6 +158,35 @@ class ProcessFormController extends Controller
 
         $validator->after(function ($validator) use ($request, $previousListIds): void {
             $fields = (array) $request->input('fields', []);
+            $cards = (array) $request->input('cards', []);
+            $cardNames = collect($cards)->filter(fn ($card): bool => is_array($card))
+                ->filter(fn (array $card): bool => is_string($card['name'] ?? null))
+                ->map(fn (array $card): string => trim($card['name']))->filter()->all();
+            if (count(array_unique(array_map('mb_strtolower', $cardNames))) !== count($cardNames)) {
+                $validator->errors()->add('cards', 'Os nomes dos cards devem ser únicos, sem diferenciar maiúsculas e minúsculas.');
+            }
+            foreach ($fields as $index => $field) {
+                if (is_array($field) && filled($field['form_card'] ?? null) && ! in_array(trim((string) $field['form_card']), $cardNames, true)) {
+                    $validator->errors()->add("fields.{$index}.form_card", 'Selecione um card cadastrado para este campo.');
+                }
+            }
+            FormVisibilityRule::validateFields($cards, 'cards', function (string $key, string $message) use ($validator): void {
+                $validator->errors()->add($key, $message);
+            }, allowForwardFields: true, referenceFields: $fields);
+            foreach ($cards as $cardIndex => $card) {
+                if (! is_array($card) || ! is_string($card['name'] ?? null)) {
+                    continue;
+                }
+                foreach (($card['conditions'] ?? []) as $conditionIndex => $condition) {
+                    if (! is_array($condition) || ! is_string($condition['field'] ?? null)) {
+                        continue;
+                    }
+                    $controller = collect($fields)->firstWhere('key', $condition['field']);
+                    if (($controller['form_card'] ?? null) === $card['name']) {
+                        $validator->errors()->add("cards.{$cardIndex}.conditions.{$conditionIndex}.field", 'Use um campo que esteja fora deste card para controlar sua exibição.');
+                    }
+                }
+            }
             FormVisibilityRule::validateFields($fields, 'fields', function (string $key, string $message) use ($validator): void {
                 $validator->errors()->add($key, $message);
             });
@@ -171,8 +211,8 @@ class ProcessFormController extends Controller
                         $options = array_values(array_unique(array_map('trim', $options)));
                     }
 
-                    if (count($options) < 2 || collect($options)->contains(fn ($option): bool => ! is_string($option) || mb_strlen($option) > 100)) {
-                        $validator->errors()->add("fields.{$index}.options", 'Informe pelo menos duas opções, uma por linha, com até 100 caracteres cada.');
+                    if (count($options) < 2 || collect($options)->contains(fn ($option): bool => ! is_string($option))) {
+                        $validator->errors()->add("fields.{$index}.options", 'Informe pelo menos duas opções, uma por linha.');
                     }
                 }
 
@@ -201,13 +241,25 @@ class ProcessFormController extends Controller
         });
 
         $data = $validator->validate();
-        $fields = collect($data['fields'])->map(function (array $field): array {
+        $cards = collect($data['cards'] ?? [])->map(function (array $card): array {
+            $normalized = ['name' => trim($card['name'])];
+            if ($condition = FormVisibilityRule::normalize($card)) {
+                $normalized['visible_when'] = $condition;
+            }
+            return $normalized;
+        })->unique('name')->values()->all();
+        $cardNames = array_column($cards, 'name');
+        $fields = collect($data['fields'])->map(function (array $field) use ($cardNames): array {
             $normalized = [
                 'key' => $field['key'],
                 'label' => trim($field['label']),
                 'type' => $field['type'],
                 'required' => (bool) ($field['required'] ?? false),
             ];
+
+            if (filled($field['form_card'] ?? null) && in_array(trim($field['form_card']), $cardNames, true)) {
+                $normalized['form_card'] = trim($field['form_card']);
+            }
 
             if (in_array($field['type'], ['select', 'multiselect'], true)) {
                 $listId = is_numeric($field['option_list_id'] ?? null) ? (int) $field['option_list_id'] : 0;
@@ -235,6 +287,9 @@ class ProcessFormController extends Controller
 
             return $normalized;
         })->values()->all();
+        if ($cards !== []) {
+            $fields[0]['form_cards'] = $cards;
+        }
 
         $previousFields = $process->form_schema ?? [];
         DB::transaction(function () use ($process, $request, $previousFields, $fields): void {

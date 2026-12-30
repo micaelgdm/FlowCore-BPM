@@ -6,8 +6,16 @@
 @php($conditionMatch = old("{$fieldErrorPrefix}.{$index}.visible_when_match", $savedCondition['match'] ?? 'all'))
 @php($conditionRows = $legacyCondition ? [['field' => $savedCondition['field'], 'operator' => 'eq', 'value' => $savedCondition['equals'] ?? '']] : ($savedCondition['conditions'] ?? []))
 @php($conditionRows = old("{$fieldErrorPrefix}.{$index}.conditions", $conditionRows ?: [['field' => '', 'operator' => 'eq', 'value' => '']]))
-<fieldset class="fc-form-field-card" data-form-field data-form-index="{{ $index }}">
-    <div class="fc-form-field-heading"><strong>Campo do formulário</strong><button type="button" class="fc-button fc-button-secondary" data-remove-field>Remover</button></div>
+<fieldset class="fc-form-field-card" data-form-field data-form-index="{{ $index }}" data-field-key-value="{{ $field['key'] ?? '' }}">
+    <div class="fc-form-field-heading">
+        <button type="button" class="fc-form-field-toggle" data-toggle-form-field aria-expanded="false">
+            <span class="fc-form-field-toggle-icon" aria-hidden="true">⌄</span>
+            <span class="fc-form-field-summary"><strong data-field-summary-label>{{ $field['label'] ?? 'Novo campo' }}</strong><small data-field-summary-meta>{{ filled($field['key'] ?? null) ? $field['key'] : 'Defina um identificador' }} · {{ ($field['type'] ?? 'text') }}</small></span>
+            <span class="fc-form-field-summary-badges"><span data-field-summary-required @if (! ($field['required'] ?? false)) hidden @endif>Obrigatório</span><span data-field-summary-condition @if (($conditionMode ?? 'always') === 'always') hidden @endif>Com condição</span></span>
+        </button>
+        <button type="button" class="fc-button fc-button-secondary" data-remove-field>Remover</button>
+    </div>
+    <div class="fc-form-field-content" data-form-field-content hidden>
     <div class="fc-form-field-grid">
         <label class="fc-form-field"><span>Identificador (sem espaços)</span><input name="{{ $fieldNamePrefix }}[{{ $index }}][key]" value="{{ $field['key'] ?? '' }}" placeholder="centro_custo" pattern="[a-z][a-z0-9_]{0,49}" data-field-key><small>Use letras minúsculas, números e _.</small></label>
         <label class="fc-form-field"><span>Nome exibido</span><input name="{{ $fieldNamePrefix }}[{{ $index }}][label]" value="{{ $field['label'] ?? '' }}" placeholder="Centro de custo" maxlength="100" data-field-label></label>
@@ -16,6 +24,9 @@
                 <option value="{{ $value }}" @selected(($field['type'] ?? 'text') === $value)>{{ $label }}</option>
             @endforeach
         </select></label>
+        @if ($allowFormCards ?? false)
+            <label class="fc-form-field fc-form-card-assignment"><span>Card de organização</span><select name="{{ $fieldNamePrefix }}[{{ $index }}][form_card]" data-form-card-select><option value="">Sem card</option>@foreach (($formCards ?? []) as $formCard)@php($formCardName = is_array($formCard) ? ($formCard['name'] ?? '') : $formCard)<option value="{{ $formCardName }}" @selected(($field['form_card'] ?? '') === $formCardName)>{{ $formCardName }}</option>@endforeach</select><small>O card organiza o formulário e pode ter condição própria de exibição.</small></label>
+        @endif
         @if ($allowDropdownLists ?? false)
             <label class="fc-form-field fc-form-option-list" data-field-option-list @if (! in_array(($field['type'] ?? 'text'), ['select', 'multiselect'], true)) hidden @endif>
                 <span>Lista cadastrada <span>(opcional)</span></span>
@@ -28,7 +39,7 @@
                 <small>As opções serão copiadas para este formulário quando você salvar.</small>
             </label>
         @endif
-        <label class="fc-form-required"><input type="checkbox" name="{{ $fieldNamePrefix }}[{{ $index }}][required]" value="1" @checked($field['required'] ?? false)> Obrigatório</label>
+        <label class="fc-form-required"><input type="checkbox" name="{{ $fieldNamePrefix }}[{{ $index }}][required]" value="1" data-field-required @checked($field['required'] ?? false)> Obrigatório</label>
         @if ($allowEditability ?? false)
             <input type="hidden" name="{{ $fieldNamePrefix }}[{{ $index }}][editable]" value="0">
             <label class="fc-form-required"><input type="checkbox" name="{{ $fieldNamePrefix }}[{{ $index }}][editable]" value="1" @checked($field['editable'] ?? true)> Pode editar nesta etapa</label>
@@ -81,4 +92,5 @@
         @error("{$fieldErrorPrefix}.{$index}.calculation.{$calculationErrorField}") <small class="fc-form-error">{{ $message }}</small> @enderror
     @endforeach
     @error("{$fieldErrorPrefix}.{$index}.conditions") <small class="fc-form-error">{{ $message }}</small> @enderror
+    </div>
 </fieldset>

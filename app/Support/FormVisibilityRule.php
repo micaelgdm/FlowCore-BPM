@@ -7,8 +7,9 @@ use Closure;
 class FormVisibilityRule
 {
     /** @param array<int|string, mixed> $fields */
-    public static function validateFields(array $fields, string $errorPrefix, Closure $addError): void
+    public static function validateFields(array $fields, string $errorPrefix, Closure $addError, bool $allowForwardFields = false, ?array $referenceFields = null): void
     {
+        $referenceFields ??= $fields;
         foreach ($fields as $fieldIndex => $field) {
             if (! is_array($field)) {
                 continue;
@@ -54,7 +55,7 @@ class FormVisibilityRule
 
                 $controllerIndex = null;
                 $controller = null;
-                foreach ($fields as $candidateIndex => $candidate) {
+                foreach ($referenceFields as $candidateIndex => $candidate) {
                     if (is_array($candidate) && ($candidate['key'] ?? null) === $controllerKey) {
                         $controllerIndex = $candidateIndex;
                         $controller = $candidate;
@@ -62,8 +63,10 @@ class FormVisibilityRule
                     }
                 }
 
-                if (! is_array($controller) || $controllerIndex >= $fieldIndex || ($controller['type'] ?? null) === 'file') {
-                    $addError("{$base}.field", 'Escolha um campo anterior existente, que não seja do tipo anexo.');
+                if (! is_array($controller) || (! $allowForwardFields && $controllerIndex >= $fieldIndex) || ($controller['type'] ?? null) === 'file') {
+                    $addError("{$base}.field", $allowForwardFields
+                        ? 'Escolha um campo existente que não seja do tipo anexo.'
+                        : 'Escolha um campo anterior existente, que não seja do tipo anexo.');
                     continue;
                 }
 

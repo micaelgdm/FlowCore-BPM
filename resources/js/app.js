@@ -211,6 +211,22 @@ document.querySelectorAll('[data-conditional-form]').forEach((form) => {
             output.value = Number.isFinite(result) ? String(Number(result.toFixed(8))) : '';
         });
 
+        form.querySelectorAll('[data-conditional-card]').forEach((card) => {
+            let condition = {};
+            try { condition = JSON.parse(card.dataset.visibilityCondition || '{}'); } catch { condition = {}; }
+            if (condition.field) {
+                condition = { mode: 'hidden_unless', match: 'all', conditions: [{ field: condition.field, operator: 'eq', value: condition.equals ?? '' }] };
+            }
+            const conditions = Array.isArray(condition.conditions) ? condition.conditions : [];
+            const matches = conditions.map(conditionMatches);
+            const matched = conditions.length === 0 || (condition.match === 'any' ? matches.includes(true) : matches.every(Boolean));
+            const visible = condition.mode === 'shown_unless' ? !matched : condition.mode === 'always' || matched;
+            card.hidden = !visible;
+            card.querySelectorAll('input, select, textarea, button').forEach((control) => {
+                control.disabled = !visible;
+            });
+        });
+
         form.querySelectorAll('[data-conditional-field]').forEach((field) => {
             let condition = {};
             try { condition = JSON.parse(field.dataset.visibilityCondition || '{}'); } catch { condition = {}; }
@@ -221,9 +237,10 @@ document.querySelectorAll('[data-conditional-form]').forEach((form) => {
             const matches = conditions.map(conditionMatches);
             const matched = conditions.length === 0 || (condition.match === 'any' ? matches.includes(true) : matches.every(Boolean));
             const visible = condition.mode === 'shown_unless' ? !matched : condition.mode === 'always' || matched;
+            const cardHidden = Boolean(field.closest('[data-conditional-card]')?.hidden);
             field.hidden = !visible;
             field.querySelectorAll('input, select, textarea, button').forEach((control) => {
-                control.disabled = !visible;
+                control.disabled = !visible || cardHidden;
             });
         });
     };
