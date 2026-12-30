@@ -1579,7 +1579,7 @@ html[data-theme="dark"] .fc-button-danger:hover:not(:disabled) { border-color: #
 .fc-form-card-condition-row { display: grid; grid-template-columns: minmax(150px, 1.1fr) minmax(130px, .8fr) minmax(150px, 1fr) auto; align-items: end; gap: 10px; }
 .fc-form-card-condition-remove { min-width: 36px; min-height: 38px; padding: 4px 10px; }
 .fc-form-card-condition-editor > [data-add-card-condition] { justify-self: start; }
-.fc-form-card-add-field { justify-self: start; }
+.fc-form-card-add-field { justify-self: start; margin-top: 12px; }
 .fc-start-card { display: grid; gap: 16px; padding: 20px; border: 1px solid #dfe7e2; border-radius: 15px; background: linear-gradient(145deg, #fff, #f7faf8); }
 .fc-start-card[hidden] { display: none !important; }
 .fc-start-card h3 { margin: 0; color: #27334a; font-size: 15px; }
